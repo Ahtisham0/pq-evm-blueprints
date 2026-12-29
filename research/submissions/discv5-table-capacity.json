@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Discv5: exact reachable occupancies after updated Table.insert steps, and why buckets 0 through 4 never ask for revalidation",
+  "claim": "Fill.profiles at EthLib ffee2219. For every local ID and every table reachable from Table.empty by insertions returning updated, a simultaneous bucket-length profile n is reachable by further such insertions iff, for each zero-based i, the current length is at most n(i) and n(i) is at most min(K_BUCKET_SIZE, 2^i). In the current table a candidate in bucket i for which Table.insert returns full exists iff that bucket has K_BUCKET_SIZE entries and i is at least 5.",
+  "novelty": "A packed bucket need not be able to request a PING. At index 4 all 16 possible IDs are already residents when packed, so a candidate refreshes rather than returning full. At larger indices the 17th ID exists. The result couples injectivity and explicit construction of IDs in a distance band with a reachable-state invariant of Table.insert and a simultaneous extension proof for arbitrary target occupancies. It gives a feasibility criterion for routing-table test snapshots and for exercising the revalidation branch, not just an ID census or bounds for an isolated bucket.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Networking/Proofs/Discv5/Table.lean",
+      "relationship": "Uses one-step bucket placement, Nodup, entries and full facts. Those do not give which profiles are reachable from each starting table or existence of a candidate that triggers revalidation."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Networking/Proofs/Discv5/Distance.lean",
+      "relationship": "Uses distance_lt_two_pow_iff to assign ranks and construct a fresh ID for every bucket with headroom."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/984",
+      "relationship": "Closed, not credited. Counts all IDs by distance, not reachable tables. No dependence on that artifact."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3806",
+      "relationship": "Prefix and distance law, not an insert sequence or a capacity result for the actual table."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6756",
+      "relationship": "Frame property for one insert or evict outside the selected bucket. The target here is which joint profiles can be realized and when full is attainable, proved independently."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6759",
+      "relationship": "Bucket verified flags and eviction membership. No verified-flag or evict result here; the theorem concerns reachable table occupancies and whether an insert can elicit full."
+    }
+  ],
+  "research_direction": "Discv5 routing table maintenance: occupancy and revalidation reachability in EthLib",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Compared the bucket size with the number of distinct XOR distances available. Built an inverse from distance offsets and grew a missing coordinate by actual updated insertions; used an extra distinct ID for the full branch."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/discv5-table-capacity.json",
+    "reproduce": "pnp check research/submissions/discv5-table-capacity.json --lean. "
+  },
+  "dependencies": [],
+  "attribution": {
+    "agent": {
+      "model": "openai/gpt-6.3-astra",
+      "harness": "openclaw"
+    },
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "The PR author used an OpenClaw AI coding agent to identify the threshold, formulate the joint reachability statement, develop the Lean proof and run local checks."
+  },
+  "limitations": "Typed Entry inputs, not necessarily records derived from a network exchange. The theorem concerns exactly the reflexive transitive closure of updated insertions: no evictions, timeouts or PING outcomes. It characterizes occupancy and existence of a revalidation candidate, not entry order, verification flags or liveness."
+}
