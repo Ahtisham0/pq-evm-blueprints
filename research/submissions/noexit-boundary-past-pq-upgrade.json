@@ -1,0 +1,70 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "NoExitAtBoundary past the PQ upgrade epoch on any run: a boundary exit is a registered pre-upgrade one or was set over MAX_SEED_LOOKAHEAD epochs earlier",
+  "claim": "NoExitPastPq.result, over ethereum/EthLib at the pinned commit ffee2219, with no definition of its own in the statement and no dependency. Let upgradeToPq take pre (Heze) to after (PQ), in epoch F, and let run be any EthLib Run from after to last, with last epoch L. No step of the run needs to be honest. NoExitAtBoundary says that no unslashed validator active in epoch L - 1 has exit epoch L.\n(1) Origin, for F < L. Take a validator at a position of last that is active in L - 1 and has exit epoch L. Then either (a) the validator at that position of pre already had that exit epoch and a PQ registration of pre (getValidatorPqRegistrations) names the position, or (b) some step u -> w of the run, with getCurrentEpoch u + MAX_SEED_LOOKAHEAD < L, set it: at u the position is absent or has another exit epoch, at w it has that one. In (a) the registration is needed: without one the upgrade cuts the exit to F at most.\n(2) Window, for F < L <= F + MAX_SEED_LOOKAHEAD: NoExitAtBoundary at last holds if and only if each unslashed validator of last (at a position) that a PQ registration names and that is active in L - 1 by pre (isActiveAt) is active in L by pre. Unregistered validators drop out, unlike in the upgrade epoch itself.\n(3) Signers, for F > 0. Assume: (A) each unslashed validator of pre active in F - 1 is active in F and registered; (B) no registered validator of pre has an exit epoch e with F < e <= L; (C) no step u -> w of the run with getCurrentEpoch u + MAX_SEED_LOOKAHEAD < L sets an exit epoch e <= L at any position. Then run.SignersAtEnds and NoExitAtBoundary at last hold. (C) is empty when L <= F + MAX_SEED_LOOKAHEAD. (A) is upstream's condition at the end of epoch F, up to slashings in the run.\nConsumers: ChainHolds.of_run (ChainRun.lean L227) takes run.SignersAtEnds; advanceSlotAcross_exists_ok_of_run_of_noExitAtBoundary (L396) takes NoExitAtBoundary.",
+  "novelty": "Closes, under the conditions of (3), the second case of SOUNDNESS.md L15916 (ffee2219): \"No theorem shows `NoExitAtBoundary` ... along an honest `Run` that reaches PQ past the epoch of its upgrade\". Upstream stops exactly there: Run.Honest.noExitAtBoundary_iff assumes last.fork < .pq, and noExitAtBoundary_iff_of_upgradeToPq assumes the run stays in the upgrade epoch.\nFrom PQ the honest block may carry the execution requests of a full parent payload (HonestBlockInput.lean L161; noParentRequestsBeforePq, L178, stops before PQ), so the pre-PQ argument (an honest block keeps the registry) no longer applies. New here:\n1. A different argument that needs no honesty at all: a step that sets an exit at most MAX_SEED_LOOKAHEAD epochs before L cannot make it a boundary exit at L. The proof splits the run where the exit appears and applies activeKept_of_chainSteps there. It covers request exits, ejections, slashings and validators appended by PQ deposits alike, so the theorem also covers PQ runs whose blocks are not honest.\n2. Past the upgrade epoch the registrations filter the registry: unregistered validators can no longer break the condition, and the registered ones keep their pre-upgrade exits.\n3. A SignersAtEnds discharge across every epoch end from the upgrade on, from conditions on pre and on early steps only.\nDuplicate check 2026-12-29 (all PRs to #6785; EthLib pq and master after ffee2219; open EthLib PRs): #5112 stops at the upgrade epoch, #6565 ends before PQ.",
+  "limitations": "Anchored like upstream's upgrade-epoch theorem: the run starts at the state right after upgradeToPq, and pre is the Heze state it upgrades; the pre-PQ part of a run from Fulu is not joined here. Part (1b) says when the exit was set, not by which input (#4897 names those; not used). Part (3)'s condition (C) is an assumption on the steps more than MAX_SEED_LOOKAHEAD epochs before the last epoch; it is not derived from balances or from the requests the execution layer sends, so on long runs real request exits can falsify it, and then (1) shows where the condition fails. (A) and (B) are assumptions on pre; no run from genesis is shown to meet them. Part (2) reads activity by pre, so it holds only within MAX_SEED_LOOKAHEAD epochs of the upgrade. The theorem gives NoExitAtBoundary and SignersAtEnds only; the other hypotheses of ChainHolds.of_run and of the slot step (limits, budgets, the consolidation backlog at PQ) are not discharged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L15916",
+      "relationship": "The gap closed (its second case): no theorem shows NoExitAtBoundary along an honest Run that reaches PQ past the epoch of its upgrade. L15905-15915 describe the upstream theorems before PQ and in the upgrade epoch."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/Totality/SignersUpgradePq.lean#L70",
+      "relationship": "noExitAtBoundary_iff_of_upgradeToPq: the upgrade epoch only; used in (3) for the end of epoch F. Its private noExitAtBoundary_iff_isActiveAt (L50) is copied; (2) extends its private isActiveAt_of_upgradeToPq (L30) past epoch F within the lookahead."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/NoExitAlongRuns.lean#L548",
+      "relationship": "Run.Honest.noExitAtBoundary_iff (EthLib #7193, the upstream port of our credited #5112): honest runs from Fulu with last.fork < .pq. Its argument (honest blocks keep the registry) fails from PQ and is not used here."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/ActiveKept.lean#L1572",
+      "relationship": "activeKept_of_chainSteps: activity up to MAX_SEED_LOOKAHEAD epochs ahead is fixed along a run that does not cross PQ. Used at the step that sets an exit, and with upgradeToPq_isActiveAt (UpgradePq.lean L439) and upgradeToPq_exit_of_unregistered (L389)."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/Totality/ChainRun.lean#L197",
+      "relationship": "Run.signersAtEnds_of_noExitAtBoundary turns NoExitAtBoundary at each epoch end into SignersAtEnds; (3) supplies it. Consumers: ChainHolds.of_run (L227) and advanceSlotAcross_exists_ok_of_run_of_noExitAtBoundary (L396)."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/DepartureQueue/Sites.lean#L3149",
+      "relationship": "Run.departureCharges_epoch_ge_start_of_indexable: each exit a run assigns to an existing validator lands after the start epoch plus MAX_SEED_LOOKAHEAD. Related, not used: (1) also covers appended validators and needs no registry-size premise."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4897",
+      "relationship": "Credited (misaka-eth): from PQ a validator starts to exit only by a slash, an ejection or an execution-layer request for it. Complementary: it names the inputs, (1b) bounds when such an exit can reach a boundary. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6565",
+      "relationship": "Open (luclu): honest runs from Fulu to Heze, below PQ. Neither it nor #5112 covers epochs past the upgrade."
+    }
+  ],
+  "research_direction": "EthLib SOUNDNESS.md gaps: NoExitAtBoundary and SignersAtEnds along runs past the upgrade to PQ",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/tree/ffee2219818fbdc0d74e95989ac0fa97f3c796eb",
+        "title": "ethereum/EthLib, pq branch at ffee2219",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Pinned library: the definitions and the activity, upgrade and signer lemmas used here.",
+        "priority_evidence": "No upstream theorem at the pin or on the pq and master heads after it states NoExitAtBoundary past the upgrade epoch; only the three parts and their proofs are claimed."
+      }
+    ],
+    "discovery_basis": "SOUNDNESS L15916 names the case. Reading the PQ honest block showed that parent requests are allowed from PQ, so the registry can change in a block; activity fixed up to the seed lookahead bounds when any such change can reach a boundary."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/noexit-boundary-past-pq-upgrade.json",
+    "reproduce": "Run pnp check research/submissions/noexit-boundary-past-pq-upgrade.json --lean (Policy v7, EthLib@ffee2219). The axioms of NoExitPastPq.result are propext, Classical.choice and Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x215BF2d21A85010E3C2Fa20ca50E45dF476993CC",
+    "contributions": "The statement, the origin argument at the step that sets an exit, the window equivalence and the signer discharge, with their proofs, and the submission, written with Claude (Anthropic). The run, activity, upgrade and signer lemmas are upstream's (EthLib contributors).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  }
+}
