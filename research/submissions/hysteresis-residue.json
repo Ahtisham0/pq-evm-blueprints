@@ -1,0 +1,88 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Identify a surviving effective balance by its first updated residue and last capped observation",
+  "claim": "Take a nonempty Gwei history, the mainnet preset, a fixed increment-aligned cap and two aligned initial effective balances within it. If both checked updatedEffectiveBalance folds succeed and their final values differ, the first trajectory's final value is the unique Gwei within the capped last hysteresis band having the first updated value's residue modulo two increments. This is a biconditional for every proposed final value. The balance path may rise and fall arbitrarily.",
+  "novelty": "A single-update classification or a monotone leak trace leaves the labels of two surviving outcomes undetermined. Along a common history with distinct final values the two trajectories stay distinct. They can swap order, but each preserves its residue modulo two increments after the first update. This selects the correct value in the final band even if the observed balance reverses direction.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/697",
+      "relationship": "The mainnet row and finalRow lemmas link one hysteresis formula to a validator after settlement. The shared balance history may rise and fall arbitrarily, and the two effective balances can swap order while remaining distinct."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/629",
+      "relationship": "snapshotPass and scalar recover one checked epoch pass, including failures. No invariant couples separated trajectories through further observations."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3489",
+      "relationship": "trace_anti_dichotomy handles a sustained leak. The separating paths here may swap order and include arbitrary upward movements."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1533",
+      "relationship": "effective_cases and effective_fold give a one-pass classification. We couple separated replays with multiple balance observations."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4116",
+      "relationship": "Arithmetic over an assumed cap and rounding formula. Here the checked updater is the premise and the two-trajectory invariant is derived from its actual branches."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Transition/EpochUpdates.lean",
+      "relationship": "updatedEffectiveBalance is called by updateEffectiveBalance during the epoch registry pass."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/EpochUpdates.lean",
+      "relationship": "The split, band, alignment and cap lemmas apply to individual steps."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/Totality/EffectiveBalances.lean",
+      "relationship": "The effectiveBalance_eq row theorem links the scalar operation to successful passes."
+    }
+  ],
+  "research_direction": "IV-G. Consensus epoch transition and reconstruction of validator effective balances in EthLib.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Transition/EpochUpdates.lean",
+        "title": "EpochUpdates.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "updatedEffectiveBalance is called by updateEffectiveBalance during the epoch registry pass.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/EpochUpdates.lean",
+        "title": "EpochUpdates.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "The split, band, alignment and cap lemmas apply to individual steps.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/Totality/EffectiveBalances.lean",
+        "title": "EffectiveBalances.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "The effectiveBalance_eq row theorem links the scalar operation to successful passes.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      }
+    ],
+    "discovery_basis": "Compared updatedEffectiveBalance, processEffectiveBalanceUpdates, withdrawal and inactivity trajectories, and structural searches for coalescence, alignment and repeated threshold updates. Checked single-pass internal helper proofs and the signed ledger alternative. Compared #3366 ok_inv, #3962 and #4261 mainnet classification, #6112 effective_kept under spending constraints, #1119 withdrawal accounting, #1152 and ethereum/EthLib#5501/#5529. A per-observation exceptional-neighbor test can track separation separately."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/hysteresis-residue.json",
+    "reproduce": "Run pnp check research/submissions/hysteresis-residue.json --lean under Blueprints Policy v7 with the pinned image. The export target is HysteresisMemory.identify."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x51106dc53F1BDcCAc07aFcC62dc6092dcc096Be0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Devin assisted with source comparison, statement design, Lean formalization and local verification. HysteresisMemory.identify and its supporting arguments. Codex reviewed the proof and related work, reran local checks and edited the submission text."
+  },
+  "limitations": "Conditional on successful distinct outputs. If the paths coalesce, parity may be lost. Fixed cap and mainnet constants throughout. This is a scalar history, not a claim that arbitrary histories are valid chains. The link to actual validator rows from successful registry passes is checked separately. No timing improvement is claimed. Separate probe histories can certify separation for a whole class of initial states; when direct execution is available for just one initial state, replay is simpler."
+}
