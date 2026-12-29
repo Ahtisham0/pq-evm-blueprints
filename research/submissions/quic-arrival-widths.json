@@ -1,0 +1,79 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "QUIC packet-number reconstruction across permitted arrivals with a common short failure witness",
+  "claim": "Given successful EthLib packetNumberWidth floors per number, with the respective ACKs already covered by the low initial expectation, consider any extension of those floors. Exact reconstruction from the encoded low bytes at all initial expectations in the given interval and all permitted arrival histories is equivalent to covering the explicit span demands of each number at the high endpoint and after each allowed predecessor. Either four bytes always work or one permitted history of at most two arrivals at the upper endpoint defeats every width assignment, even ignoring the floors.",
+  "novelty": "The single-number window law in #3798 leaves open how a moving expectation constrains a complete width assignment. With the ACK assumptions, the upper endpoint and every permitted predecessor give an exact test across all allowed histories, including the boundary at 2^62. If four bytes fail, the same one- or two-arrival history defeats all assignments, even those below the sender floors.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3798",
+      "relationship": "Window identities and the sender guarantee for one number. Its interior converse excludes the clipped ends and does not characterize which expectation extremes an arrival history can realize."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1697",
+      "relationship": "decodePacketNumber_reject treats invalid fields and expectations, not recovery under permitted predecessors."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1807",
+      "relationship": "decodePacketNumber_ok_iff and error_iff expand one decoding branch. We invert the width simultaneously across possible histories."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6024",
+      "relationship": "Finite packet sets in ACK frames. The task here is to recover each number before that set exists, in arrival order."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6453",
+      "relationship": "Minimum ACK wire lengths concern a fixed range representation. The present criterion quantifies over histories changing the next decoder input."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6687",
+      "relationship": "Reorders two directions of an eth session by swaps. Here there are arbitrary pairwise permissions, losses and a changing numeric decoding window."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Networking/Quic/Packet.lean",
+      "relationship": "encodePacketNumberList and decodePacketNumber are the actual field operations."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Networking/Proofs/Quic/Packet.lean",
+      "relationship": "The sufficient width lemma assumes expectation at most the sent number. Delayed arrivals can violate that premise."
+    }
+  ],
+  "research_direction": "EthLib networking and serialization. QUIC packet-number encoding and reconstruction under RFC 9000 section 17.1 and Appendix A.3.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Networking/Quic/Packet.lean",
+        "title": "Packet.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "encodePacketNumberList and decodePacketNumber are the actual field operations.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Networking/Proofs/Quic/Packet.lean",
+        "title": "Packet.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "The sufficient width lemma assumes expectation at most the sent number. Delayed arrivals can violate that premise.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      }
+    ],
+    "discovery_basis": "Compared public packet-number, encoding and schedule results and the pinned Packet proof module. Also searched truncated reconstruction, low bytes, expectation windows and arrival order. Compared #2367 and #3504 as related earlier window-law attempts, #6641 on varint fields, #6306 on frame consumption, #5714 on decoder substitution and upstream ethereum/EthLib#3333 on sender widths. No dependence on these artifacts."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/quic-arrival-widths.json",
+    "reproduce": "Run pnp check research/submissions/quic-arrival-widths.json --lean under Blueprints Policy v7 with the pinned image. The export target is Arrival.demand."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x51106dc53F1BDcCAc07aFcC62dc6092dcc096Be0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Devin assisted with source comparison, statement design, Lean formalization and local verification. Arrival.demand and its supporting arguments. Codex reviewed the proof and related work, reran local checks and edited the submission text."
+  },
+  "limitations": "One number space with a pairwise permission relation, losses and permitted repeats. Expectations follow max(previous, packet+1). The fold checks against original numbers as a specification oracle. No receiver implementation, authentication, ACK generation, packet protection, live traffic or speedup is claimed. An executable minimum-width planner is a separate consumer."
+}
