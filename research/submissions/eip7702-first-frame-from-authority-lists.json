@@ -1,0 +1,52 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EIP-7702: first-frame code and the least execution gas for call entry from each authority's list",
+  "claim": "From Glamsterdam, result predicts EthLib prepareFirstFrame with StateGasMeter for every call, execution budget g and reservoir r. Assume readable current and pre-transaction account code. At each proposed code hash, initial readable bytes and all proposals must agree. For each distinct authority recovered in scope, take acceptedBy from its current nonce if its code is empty or an EIP-7702 delegation indicator, otherwise take nothing. A nonempty accepted list costs one write unless the authority is in the supplied prepaid-write set and one new account in state gas if absent. Charge state gas once per authority for an indicator if any accepted destination is nonzero and the pre-transaction code was not an EIP-7702 delegation indicator. The last accepted write sets or clears the code, with no change for an empty list. A nonzero transfer pays new account state gas exactly when the recipient was dead at message entry and accepted nothing. In frame transactions, firstFrameCode substitutes empty code for a keyed non-verifier recipient before delegation lookup. Follow a single fork-recognized delegation if the resulting recipient code names one and the recipient is not a protocol verifier. The delegate lookup is cold exactly outside both initial accesses and recovered in-scope authorities. Let E be write and access gas, S all state charges and need = E + (S - r), flooring subtraction at zero. If g < need the error is out of gas. Otherwise the frame loads the installed code of the delegate if followed, or the firstFrameCode output if not. It starts with g - need execution gas and floored r - S reservoir gas.",
+  "novelty": "No successful reference run or permutation comparison is needed. Backward induction on the actual fold assigns the change in both remaining bills to one authority while preserving final code, recipient liveness and access price. The first accepted write, first nonzero installation and final write can all differ. A clear can remove a lookup without cancelling the indicator charge. Even a refused tuple can lower the lookup price.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L4168-L4203",
+      "relationship": "The 227790 gas allowance per tuple suffices for the fold. Here the threshold is exact and includes call entry."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Transactions/Authorization.lean#L1235-L1251",
+      "relationship": "Defines acceptedBy for the accepted nonce sequence of an authority, without aggregate gas or loaded bytes."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Transactions/Process.lean#L626-L662",
+      "relationship": "Relates meters only for successful preparations. The formula also decides success."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/2700c23fc7d886788c5dfc0ce94a7ce563e856d5/research/submissions/eip7702-first-frame-two-pool-replay.json",
+      "relationship": "Infers charges from a successful frame for replay. Here the initial lists determine them."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/2700c23fc7d886788c5dfc0ce94a7ce563e856d5/research/submissions/eip7702-authority-shuffle-first-frame.json",
+      "relationship": "Preserves successful frames under stable shuffles without computing which budgets succeed."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/2700c23fc7d886788c5dfc0ce94a7ce563e856d5/research/submissions/ethlib-eip7702-authority-delegate-warm-frames.json",
+      "relationship": "Identifies warm addresses after successful entry. Here the input selects and prices the delegate."
+    }
+  ],
+  "research_direction": "Execution layer: exact two-pool call entry costs and code resolution for EIP-7702 authorizations",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Compared the per-tuple allowance with the payment records and derived separate costs from each nonce sequence."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/eip7702-first-frame-from-authority-lists.json",
+    "reproduce": "Run pnp check research/submissions/eip7702-first-frame-from-authority-lists.json --lean with ghcr.io/muncleuscles/open-math-full-lean-v7@sha256:835c210dbfd17dce8da34f575035e56783558edf84f8a96107e1bdb85c873003. Root: result."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Derived the entry formula, formalized the proof over the pinned EthLib definitions and checked the Lean artifact with AI assistance."
+  },
+  "limitations": "Calls only, at EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb. In a transaction, use the state at message entry after gas purchase and the sender nonce increase, supplying the prepaid-write set explicitly. Hash agreement is local to the input proposals and their initial lookups. The projection omits failure reads and other frame fields. At the minimum g = need, the prepared frame starts with zero remaining execution gas (g - need = 0). This is not a transaction gas limit or a guarantee of successful execution."
+}
