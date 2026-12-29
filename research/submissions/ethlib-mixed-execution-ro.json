@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Cross-boundary Capella-vs-Deneb light-client execution header separation: unconditional SHA-256 collision and random-oracle bound",
+  "claim": "Over pinned EthLib@ffee2219818fbdc0d74e95989ac0fa97f3c796eb (import EthLib.Consensus.Proofs.LightClient.ExecutionRandomOracle; 0 self-definitions in statement, baseline-only formal_statement 16,354 B < 20,000 B, axioms propext, Classical.choice, Quot.sound), MixedExecutionRandomOracle.result closes the cross-boundary Capella-vs-Deneb execution header gap documented in EthLib SOUNDNESS.md:L476 and ExecutionRandomOracle.lean:L19. (1) Unconditional concrete SHA-256 separation: for any preset, fork with Fork.dencun <= fork < Fork.glamsterdam, config, and any two valid LightClientHeader preset fork (early, late) with isValidLightClientHeader config early = .ok true, isValidLightClientHeader config late = .ok true, config.CAPELLA_FORK_EPOCH <= computeEpochAtSlot preset early.beacon.slot < config.DENEB_FORK_EPOCH <= computeEpochAtSlot preset late.beacon.slot, and early.beacon.bodyRoot = late.beacon.bodyRoot (covering either ordering by symmetry of the universal quantifiers), there exist explicit a != b : ByteArray with Sha256.hash a = Sha256.hash b. This holds unconditionally without assuming early.execution != late.execution and without requiring NeZero preset.BYTES_PER_LOGS_BLOOM.toNat. (2) Cross-schema random-oracle bound: for any preset, fork with Fork.dencun <= fork, and any q-query adversary over unifSpec + HashOracle outputting a pair (p.1 : ExecutionPayloadHeader preset .shapella, p.2 : ExecutionPayloadHeader preset fork), the probability that their oracle-computed SSZ roots agree (exists root, r1 = .ok root and r2 = .ok root) is at most Q * (Q / 2^256), where Q = q + headerHashBound preset .shapella + headerHashBound preset fork (Q = q + 62 on mainnet).",
+  "novelty": "Upstream EthLib@ffee2219 ExecutionRandomOracle.lean bounds only pairs of headers sharing the same slot regime (both Deneb+ via executionWins_of_isValidLightClientHeader, or both Capella-epoch via executionWins_of_isValidLightClientHeader_capella) and explicitly flags mixed Capella-vs-Deneb pairs as uncovered (SOUNDNESS.md:L476, ExecutionRandomOracle.lean:L19) because their execution leaves are SSZ roots of two different container schemas (15 fields / depth 4 vs 17 fields / depth 5). We prove a 4-level rightmost-spine chase showing that equal roots of a 15-leaf depth-4 SSZ tree and a 17-leaf depth-5 SSZ tree force either a node-hash collision or H(0^64) = 0^32. For concrete SHA-256, we prove Sha256.hash (0^64) != 0^32 in-kernel (decide +kernel on byte 0, no native_decide) and compose this with climbBranchM_binding to yield an unconditional explicit SHA-256 collision for any valid mixed-epoch header pair sharing bodyRoot. In the random oracle model, we prove a zero-loss collision-or-target-preimage bound prEvent_badCache_le (exact q * (q / N) with no +1 loss, via BadCache target c and c.enncard <= q) and combine it with the 15-vs-17 spine chase to obtain the tight cross-schema bound (q + headerHashBound preset .shapella + headerHashBound preset fork)^2 / 2^256.",
+  "prior_art": [
+    {
+      "reference": "EthLib@ffee2219 EthLib/Consensus/Proofs/LightClient/ExecutionRandomOracle.lean and SOUNDNESS.md:L446-L476",
+      "relationship": "Proves same-regime execution header binding (both Deneb+ or both Capella-epoch) and explicitly leaves mixed Capella-vs-Deneb pairs open at SOUNDNESS.md:L476 and ExecutionRandomOracle.lean:L19; this theorem closes that cross-boundary gap for both concrete SHA-256 and the random oracle model."
+    },
+    {
+      "reference": "EthLib@ffee2219 EthLib/Consensus/Proofs/LightClient/Execution.lean",
+      "relationship": "Provides isValidLightClientHeader_executionBranch and single-regime execution binding; extended here across the Capella/Deneb schema boundary without NeZero preset.BYTES_PER_LOGS_BLOOM.toNat."
+    },
+    {
+      "reference": "EthLib@ffee2219 EthLib/Cryptography/Proofs/Merkle/RandomOracle/Collision.lean and EthLib/Serialization/Proofs/Ssz/BranchRandomOracle.lean",
+      "relationship": "Provides the birthday collision ROM bound (Collision c) and climbBranchM_binding; extended here with a zero-loss collision-or-target-preimage bound BadCache target c (for target = ZERO_HASH) and combined with 15-leaf vs 17-leaf SSZ subtree spine separation."
+    }
+  ],
+  "research_direction": "IV-I EthLib SOUNDNESS.md:L476 closure: cross-boundary Capella-vs-Deneb light-client execution header separation",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Audit of EthLib@ffee2219 SOUNDNESS.md:L446-L476, Consensus/Proofs/LightClient/{Execution,ExecutionRandomOracle}.lean, Serialization/Ssz/Typed/{Container,Since}.lean, Serialization/Ssz/Merkle/Tree.lean, and Cryptography/Proofs/Merkle/RandomOracle/Collision.lean."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-mixed-execution-ro.json",
+    "reproduce": "pnp preflight PR_NUMBER --wait (Lean 4.36.0, Policy v7, ethlibLint: true, 6 independent kernels: leanchecker, leanchecker-paranoid, lean4lean, nanoda_bin, con-leche, con-ron). Theorem MixedExecutionRandomOracle.result over EthLib@ffee2219818fbdc0d74e95989ac0fa97f3c796eb; bundle 45,582 B (source 44,602 B); candidate.ndjson 108,658,934 B (2,006,447 lines); formal_statement 16,354 B (0 self-defs); IntakeProbe 0/2 fallen; statement_hash 2b5a636f54c04971a05026217f841a2cdd531a26b87191d14d97908c283150bd; bundle_hash bb77e12cdeb09cefa6e11ce151ce2c0e58ecb88f6ed2e3dab6b23ba8ee246982; axioms propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Formalized the zero-loss collision-or-target-preimage ROM bound, 15-vs-17-field SSZ rightmost-spine separation, in-kernel SHA-256(0^64) != 0^32 proof, unconditional concrete SHA-256 mixed-epoch header collision theorem, cross-schema Capella-vs-Deneb ROM bound, and full Policy v7 / 6-kernel verification."
+  },
+  "limitations": "Part 1 proves unconditional SHA-256 collision separation for valid mixed Capella-vs-Deneb LightClientHeaders sharing bodyRoot (covering both equal and unequal execution leaves). Part 2 bounds the cross-schema Capella-vs-Deneb ExecutionPayloadHeader root collision in the lazy random-oracle model; when the two execution roots differ, their depth-4 branches climbing to the same bodyRoot are already bounded separately by BranchRandomOracle.prEvent_branchWins_le_two_pow 4. Both parts fix the preset and fork before execution, matching ExecutionRandomOracle.lean."
+}
