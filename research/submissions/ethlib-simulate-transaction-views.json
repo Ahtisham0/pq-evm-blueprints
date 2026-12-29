@@ -1,0 +1,80 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Recover the compact eth_simulateV1 reply from full transactions and characterize when the replies coincide",
+  "claim": "EthLib.Execution.Rpc.simulate_returnFullTransactions compares ChainView.simulate at both values of returnFullTransactions for every chain view, typed payload, block parameter and choices. Either both runs return the same RpcError or both return JSON arrays paired in order. At each pair all key lookups except transactions agree. Reading hash from each full transaction in order succeeds and yields exactly the compact transactions array. On success, the entire replies are equal if and only if every requested block has an empty calls list.",
+  "novelty": "A client can derive both fixture expectations from one successful full answer. Full mode zips transactions with separately stored senders. Compact mode hashes every transaction. I prove that every reachable block has matching lengths, including gap blocks, and carry the emptiness test back through filling and planning to the original calls. The two traversals preserve the same first error. Field lookup on the actual JSON objects proves that transaction-specific fields leave hash intact. Object versus string distinguishes a nonempty pair without assuming distinct hash values.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Rpc/SimulateCalls.lean#L132-L192",
+      "relationship": "Compares traceTransfers under conditions on blocks or forks. This proof varies returnFullTransactions and derives its hash projection and exact equality test across all forks."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3010",
+      "relationship": "Describes the simulation writer and outcomes of an individual run. I relate two complete runs by field lookup and derive the precise input condition for equal successful replies."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5336",
+      "relationship": "Relates transaction information and hashes for ordinary block records. The simulation writer uses separate senders and needs a length invariant along the execution path."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6319",
+      "relationship": "Our earlier result compares explicit and implicit gap requests with flags fixed. Here the request list stays fixed while the two transaction writers differ."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/7502",
+      "relationship": "Upstream work on explicit simulation gaps motivated another client-level comparison. This result uses the pinned library directly and does not import that proof."
+    }
+  ],
+  "research_direction": "Relate the observable JSON views of simulated blocks to each other and to the original input.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Rpc/Simulate/Blocks.lean#L259-L528",
+        "relationship": "Defines filling, gap blocks, the two different transaction traversals and the endpoint whose replies I compare.",
+        "title": "EthLib simulation and JSON replies",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib source at e01e5968."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Rpc/TransactionInfo.lean#L59-L64",
+        "relationship": "Defines the full transaction object. I verify lookup of hash after all transaction-specific fields have been appended.",
+        "title": "EthLib transactionInfoJson",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib source at e01e5968."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Rpc/Simulate.lean#L261-L266",
+        "relationship": "I use planBlocks_request to transport emptiness through successful fork tagging to the original request list.",
+        "title": "EthLib preservation of planned requests",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib source at e01e5968."
+      }
+    ],
+    "discovery_basis": "I compared the pinned simulation planner, fill loop and JSON writers with EthLib's trace flag proofs and searched EthLib and Blueprints PRs for simulation, transaction views and returnFullTransactions. I found no earlier statement deriving the compact JSON answer and its exact equality criterion from these inputs."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-simulate-transaction-views.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-simulate-transaction-views.json --lean in the pinned Blueprints environment. Inspect EthLib.Execution.Rpc.simulate_returnFullTransactions and its private helper proofs in the listed artifact."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "Codex prepared this contribution for evgk. Codex designed and checked the sender alignment, error preservation, JSON field projection and request-level equivalence proofs."
+  },
+  "limitations": "The result compares typed EthLib calls at e01e5968. The chain view, block parameter, choices and all other request fields stay fixed. The equality test on calls applies on success. It does not guarantee success, cover arbitrary hand-built SimulatedBlock values, compare raw JSON text, recover full objects from hashes, or address other clients."
+}
