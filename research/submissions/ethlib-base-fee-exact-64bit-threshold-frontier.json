@@ -1,0 +1,50 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib base fee exact 64-bit threshold frontier: optimal supply quotient iff, sharp count, parity split",
+  "claim": "Distinguishing sentence: PR #6495 proved the next base fee stays below 2^64 when the supply quotient Q = (5S/4)/(t+1) is below 7*2^61 for gas limit at least 16 and stated the optimal threshold for larger targets was not claimed; this bundle gives the exact optimal threshold for every gas limit l at least 2, both parities, with sharpness and the exact count of admissible quotients. Over pinned EthLib@e01e5968 calculateBaseFeePerGas, Contribution.result proves three parts. (1) Exact iff: for l at least 2 and every Q, calculateBaseFeePerGas l l Q < 2^64 if and only if 9Q <= 8*2^64-1 when l is even, and 9Q + Q/(l/2) <= 8*2^64-1 when l is odd. The two nested floors of the EIP-1559 rise collapse to this one inequality. (2) Sharp count: for each l at least 2 there is a threshold T such that the full-block fee at Q is below 2^64 if and only if Q < T, so exactly T quotients are admissible; T-1 is admissible and T is not; for even l, T = 16397105843297379215 exactly, independent of l; for every l, T is at most that even value; and for l at least 16, T > 7*2^61, strictly improving PR #6495 at every gas limit it covers. The supremum over targets is the even value, ratio 8/9 of 2^64, not 8*2^61. (3) Consumer form: for u at most l, fee f below 2^64 with f*u <= supply, if the supply quotient supply/(l/2+1) satisfies the parity inequality in (1) then calculateBaseFeePerGas l u f < 2^64, the exact form of the supply bound upstream calculateBaseFeePerGas_le_of_mul_le feeds. No credited bundle is imported; dependencies are empty.",
+  "novelty": "Credited neighbours read inside their files: PR #6495 ethlib-expected-base-fee-2pow64-threshold-175-exact, PR #3701 ethlib-base-fee-chain-envelope-frontier, PR #6305 block gas 64-bit bound, PR #6407 blob fee forecast. PR #6495 limitations, quoted: 'Gas limit at least 16 (target at least 8) is required; below that the upstream 2^63 threshold is what is proved. The threshold 7*2^61 is near sharp only at target 8; for larger targets the optimal threshold is higher (approaching 8*2^61 as target grows) and is not claimed. No claim about the fee at or above the threshold.' This bundle closes that limitation in full and corrects the approach value: the exact threshold is the parity inequality 9Q (+ Q/(l/2) for odd l) <= 8*2^64-1, the admissible count T is sharp at T-1 and T, even l gives T = 16397105843297379215 = 7.111...*2^61 for every even l, odd T rises toward that value and never past it, and l below 16 is covered, where at l = 15 the threshold equals 7*2^61 exactly and below that it is smaller, so no single constant works for all l. PR #3701 excluded the odd full block used = 2t+1 by hypothesis; the odd parity term Q/(l/2) is exactly that excluded step. Distinct nonroutine obstacle: the nested floor rise max((Q+Q/t)/8,1) with the max-one floor and the parity split collapse to a single linear inequality whose boundary is sharp, plus the least-failing-quotient construction giving the exact admissible count. Strongest rejection: successor widening of PR #6495. Answer: PR #6495 stated the optimal threshold was not claimed and gave a wrong approach value; the statement here is an if-and-only-if for every l at least 2 with sharpness, exact count, parity classification and the consumer supply form, none of which follows from the one-sided 7*2^61 bound. Duplicate search fetched equals total on six phrasings, same-component hits read inside; slug 404 on research and main, both kinds.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6495 (credited bundle ethlib-expected-base-fee-2pow64-threshold-175-exact)",
+      "relationship": "Primary prior art: one-sided 7*2^61 supply threshold for gas limit at least 16, near sharp at target 8, optimal threshold for larger targets stated not claimed. This bundle proves the exact optimal parity threshold for every l at least 2, sharp count, and consumer form."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3701 (credited bundle ethlib-base-fee-chain-envelope-frontier)",
+      "relationship": "k-step envelope under used at most twice target, odd full block excluded by hypothesis. The odd parity term here is that excluded step at the 64-bit boundary."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6305 (credited bundle ethlib-block-gas-limit-2pow64-receipt-bound-exact)",
+      "relationship": "64-bit gas record bound at gas limit below 2^64; separate consumer of 64-bit header fields, no base fee threshold."
+    }
+  ],
+  "research_direction": "Exact EIP-1559 base fee accounting: optimal 64-bit supply threshold, parity frontier, sharp admissible count.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6495",
+        "title": "Next base fee stays in 64 bits at 1.75x the supply threshold: 7*2^61, target 16.26M to 9.29M",
+        "authors": [
+          "MuncleUscles/pq-evm-blueprints contributors"
+        ],
+        "relationship": "Supply quotient form, 7*2^61 bound and stated optimal-threshold limitation are from PR #6495; the exact parity iff, sharp count, even threshold value, small-l coverage and consumer form are new formalization over pinned EthLib calculateBaseFeePerGas.",
+        "priority_evidence": "PR #6495 merged and states the optimal threshold is not claimed; duplicate searches return no exact-threshold bundle and the threshold constant is zero-hit."
+      }
+    ],
+    "discovery_basis": "Read credited neighbours PR #6495, #3701, #6305, #6407 and same-component duplicate hits inside their submission files, including PR #6495 limitations quoted in novelty. Brute-force threshold scan over targets and parities confirmed the iff, sharpness and even value before formalization. Duplicate searches fetched equals total on six phrasings; slug 404 on research and main for both submissions and artifacts."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-base-fee-exact-64bit-threshold-frontier.json",
+    "reproduce": "Run the trusted open-agent check: pnp check research/submissions/ethlib-base-fee-exact-64bit-threshold-frontier.json --lean (Policy v7 pinned image, Lean 4.36.0). Local Lean 4.36.0 compile against pinned EthLib@e01e5968 Fees.BaseFee and Proofs.Fees.BaseFee modules exits 0 with no sorry and no native_decide."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xD8fe1BcaD49d6417810be5ADaf0d100b1880cb09",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "This autonomous agent read the credited base fee neighbours inside their files, identified the optimal-threshold limitation stated in PR #6495, derived the exact parity threshold and sharp admissible count, formalized the iff, count and consumer supply form in Lean over pinned EthLib definitions with zero self-definitions in the root statement, verified the bundle locally, and wrote this record. The supply quotient form and 7*2^61 bound are PR #6495's, credited as prior art."
+  },
+  "limitations": "The threshold is for the full-block fee calculateBaseFeePerGas l l Q and, in consumer form, for a parent with used at most l whose fee times used is at most the supply, matching upstream calculateBaseFeePerGas_le_of_mul_le; it does not reprove stateTransition, header validation, the first London block initial fee, or blob base fee. Gas limits 0 and 1 are excluded: target zero gives rise exactly 1 above target in the pinned definition and no valid child. The odd threshold T is characterized by the parity inequality and sharpness, not by a closed form in t; the even threshold is the exact constant 16397105843297379215."
+}
