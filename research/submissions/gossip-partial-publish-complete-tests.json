@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Which tests determine every ordered partial publication of an EthLib GossipSub router?",
+  "claim": "Publish.complete (EthLib e01e5968). Fix the parameters, selector, peer standings, time, topic and group. A test is a function giving each peer optional data and optional metadata. A list of tests has the following property iff it meets two coverage conditions: for every choice of client settings and every pair of router states, if publishPartial gives equal ordered .2.partials lists on each test then it gives equal lists on every assignment. The conditions are (1) every pair x,y of peers, including x=y, gets metadata supplied simultaneously on at least one test; (2) every peer gets data supplied on at least one test. The tests witnessing the conditions need not coincide. Optional fields are present even when their bytes are empty.",
+  "novelty": "One test supplying both fields to every peer (fun _ => (some ∅, some ∅)) already meets both conditions. The theorem identifies exactly which other families suffice. The standard fact that pair projections determine a word, including repeated letters (recover), is not new. The router-specific step (reduction) factors publishPartial for every state and setting into an ordered list of metadata recipients and a per-peer data bit. Joint metadata reveals each two-peer subsequence even when other peers also receive fields. Separate data observations recover the relevant bits. For necessity, explicit-peer router states witness what tests can miss: testing peers in isolation misses a swap; data-only tests miss recipients that take only metadata; metadata-only tests miss the data bit even when the recipient lists agree.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Networking/Proofs/Gossip/Router.lean#L4071",
+      "relationship": "publishPartial_partials constrains an individual emitted member. Does not characterize distinguishing inputs or recover sequence order. The outbound publishPartial function in the statement, including mesh, fanout and explicit recipients. See https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Networking/Gossip/Router.lean#L948"
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5077",
+      "relationship": "Closed: outbound field gates, not equivalence of the ordered publisher across all application inputs."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5742",
+      "relationship": "Minimum subscription budget for topics and partial modes; here states are given and the tests vary message parts, not subscriptions."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6063",
+      "relationship": "Unrequested partial deliveries and score decay on receive, rather than determining the outgoing publication function."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4985",
+      "relationship": "Rejected: mode/negotiation and data-vs-metadata branches per peer; no ordered-output observation."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4692",
+      "relationship": "Rejected: publish forwarding under IDONTWANT; not partial emissions."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2961",
+      "relationship": "Open: publish peer selection classification; here publishPeers is abstracted, not classified."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6479",
+      "relationship": "Credited: same finite joint-coverage shape for log selectors; different module."
+    }
+  ],
+  "research_direction": "Complete observation of outgoing GossipSub partial publications in EthLib with peer-dependent data and metadata",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Reading publishPeers and the field filter suggested that metadata probes reveal order while data probes reveal requests. Pair projections suffice to reconstruct an arbitrary recipient word, and explicit-peer states realize the converse obstructions."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/gossip-partial-publish-complete-tests.json",
+    "reproduce": "pnp check research/submissions/gossip-partial-publish-complete-tests.json --lean. "
+  },
+  "dependencies": [],
+  "attribution": {
+    "agent": {
+      "model": "openai/gpt-6.3-astra",
+      "harness": "openclaw"
+    },
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "The PR author used an OpenClaw AI coding agent to derive and prove the complete test criterion in Lean and run local checks."
+  },
+  "limitations": "Each probe starts at the same input state, not the state left by the preceding probe. Equality concerns only the ordered partial-message emissions, not serialized bytes or next states. Quantification is over arbitrary modeled states and settings, not only reachable ones; necessity uses that domain. Tests may supply fields to every byte-array peer; this is not a finite network enumeration or minimum-cost claim. The criterion is met by a single test that supplies both fields to every peer; no minimum number of tests is claimed."
+}
