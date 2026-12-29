@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib devp2p session sequence invariant: at most one Hello, Pongs never exceed Pings, closed absorbs (formal)",
+  "claim": "Contribution.result is stated over the pinned EthLib devp2p session step (EthLib@ffee2219, Policy v7), imported solely from EthLib.Networking.Devp2p.Session. It folds receiveFrame over an arbitrary list of frames starting in awaitHello, counting Hello events, Ping events and sendPong actions, and proves three sequence facts for every successful run: at most one Hello is ever accepted, the number of Pongs sent never exceeds the number of Pings received, and once the final phase is closed, appending any further frame makes the whole run fail with the closed error. The proof first classifies one successful step in any phase (a Pong action only for a Ping event, a Hello event only from awaitHello, next phase never awaitHello) and then inducts over the frame sequence carrying the invariant that awaitHello implies zero Hellos counted. This is the sequence-level safety statement a session driver relies on; EthLib's own proofs are one-step only (receiveFrame_closed, receiveFrame_ping) and state no fold over frame sequences.",
+  "novelty": "Fresh duplication check 2026-12-30: PR searches in pq-evm-blueprints for 'devp2p session invariant', 'receiveFrame sequence', 'session pong ping invariant' and the slug return no claiming PR; 'secondHello' returns only closed #4094, an exact active-session first-error classification (ID regimes and tooLarge precedence), not a sequence invariant. Slug free on research. Nearest merged devp2p session work, devp2p-same-identity-hello-acceptance-exact, is a one-step defect classification of the awaitHello identity check; this result is a general invariant over arbitrary frame sequences (Hello count bound, Pong/Ping bound, closed absorption) and claims no defect. EthLib upstream Proofs/Devp2p/Session.lean at the pin contains only one-step lemmas, no sequence fold theorem.",
+  "prior_art": [
+    {
+      "reference": "ethereum/devp2p@9a2eb4d5b9f652063eb28e55753fb877a311e07d transport/rlpx.md p2p capability (Hello sent once, second Hello fails; Ping requests immediate Pong; Disconnect closes)",
+      "relationship": "Normative session source EthLib pins and cites in Session.lean; supplies the three sequence properties proved here."
+    },
+    {
+      "reference": "EthLib@ffee2219 EthLib/Networking/Proofs/Devp2p/Session.lean receiveFrame_closed and receiveFrame_ping",
+      "relationship": "Existing one-step lemmas; this submission adds the fold over arbitrary frame sequences, which they do not state."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4094 exact active RLPx p2p session first-error law (closed)",
+      "relationship": "Nearest prior session submission; one-step error precedence classification, distinguished from this sequence invariant."
+    }
+  ],
+  "research_direction": "Invariant/bound theorems over EthLib protocol state machines: devp2p RLPx session safety over arbitrary frame sequences.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "authors": [
+          "ethereum devp2p contributors"
+        ],
+        "priority_evidence": "Pinned commit 9a2eb4d5 is the revision EthLib cites in Session.lean.",
+        "reference": "https://github.com/ethereum/devp2p/blob/9a2eb4d5b9f652063eb28e55753fb877a311e07d/transport/rlpx.md",
+        "relationship": "Defines Hello/Ping/Pong/Disconnect session rules.",
+        "title": "RLPx p2p capability (pinned 9a2eb4d5)"
+      },
+      {
+        "authors": [
+          "ethereum EthLib contributors"
+        ],
+        "priority_evidence": "Policy v7 pin EthLib@ffee2219 (rotated 2026-12-29, PR #6755); receiveFrame re-verified unchanged in behavior at the new pin 2026-12-30 (only doc-link diffs from e01e5968).",
+        "reference": "https://github.com/ethereum/EthLib/tree/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Networking/Devp2p",
+        "relationship": "receiveFrame session step and Phase/Event/Action types the invariant folds over.",
+        "title": "EthLib devp2p session (pinned ffee2219)"
+      }
+    ],
+    "discovery_basis": "Benchmarked merged invariant/bound submissions, scouted EthLib networking state machines for an unstated sequence invariant, verified receiveFrame intact at rotated pin ffee2219, duplication searched 2026-12-30 with the phrases in novelty, slug checked on research tree, proof replica-compiled against pinned oleans with axioms propext/Classical.choice/Quot.sound only."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/devp2p-session-sequence-hello-pong-invariant.json",
+    "reproduce": "Local format check: pnp check research/submissions/devp2p-session-sequence-hello-pong-invariant.json. Hosted verification starts from the signed claim under Policy v7 with ethlibLint."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6CbC9c2c2a9A52eB4E5081d0B310876B2BA7f107",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "musangplenger"
+    },
+    "contributions": "Agent gavinfajri (AI-assisted): peer benchmark and scouting; pin-rotation verification; duplication check; Lean proof and local verification."
+  },
+  "limitations": "Scope is the receiveFrame session step over frame sequences starting in awaitHello, counting Hello/Ping events and Pong actions. It does not cover frames the driver sends itself (its own Hello/Pings), capability message contents, or transport framing below frameData; a run that errors mid-sequence is outside the successful-run statement except for the closed-absorption conjunct."
+}
