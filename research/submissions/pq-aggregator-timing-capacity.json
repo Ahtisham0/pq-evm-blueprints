@@ -1,0 +1,97 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib PQ aggregation timing under missing positions, exact for every configuration and both presets",
+  "claim": "PqTiming.pqTimingCapacity characterizes exactly when, after removing any list of up to f positions from the first min(n, AGGREGATORS_PER_COMMITTEE) positions, at least one remaining position meets three budgets. Vote delivery runs from the PQ attestation deadline to cutoff, proof work from cutoff to aggregate due time, and relay from due time to slot end. Every actual timing read must succeed at that position. For arbitrary Config, the criterion uses four successful slot-part reads, a ceiling division to the earliest usable position s, one guard for a zero stagger, and bounds on s+f, work and relay. The grouped mainnet result has s = ceil(max(0, vote - 1800) / 600), s+f < min(n,4), work <= 2400 and 600*(s+f) + relay <= 4800, in ms. The minimal configuration halves the timing constants. With four assigned and any three unavailable the simultaneous mainnet limits are exactly 1800, 2400 and 3000 ms.",
+  "novelty": "The step beyond #4071, #1231, #1351 and #1070 is to eliminate a universal quantifier over unavailable positions and an existential quantifier over survivors. Necessity removes the f consecutive indices starting at the first cutoff that admits the votes. Any usable position left must lie at or beyond s+f. Sufficiency constructs a survivor in the f+1 consecutive positions from s through s+f. The stagger cancels from the work inequality. The slot-end bound also provides the missing UInt64 safety bounds for the stagger product and both checked sums. The equivalence includes zero stagger, failed slot-part reads, empty committees, repeated omissions and exact deadline ties.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Consensus/Time.lean",
+      "relationship": "The proof imports the timing functions and their arithmetic lemmas. It reasons about success of the actual checked cutoff and aggregate deadline in a PQ slot."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4071",
+      "relationship": "This proves the cutoff error order, monotonicity and same-position gap. It does not quantify over missing positions or turn all three time budgets into a single capacity criterion."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1231",
+      "relationship": "This describes component rounding and deadline arithmetic for each duty and position. The new result uses those deadlines jointly across a whole assigned prefix."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1070",
+      "relationship": "This credited result gives the mainnet deadlines and the 2400 ms gap for the first four positions. Here both presets follow from a configuration-independent iff for arbitrary time budgets and unavailable positions."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1351",
+      "relationship": "This earlier submission analyzes fork regimes, aggregate delays and first errors. It describes a single position."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/SOUNDNESS.md#L8040-L8041",
+      "relationship": "The upstream liveness discussion assumes timely aggregation and delivery. This result isolates a quantitative scheduling condition under explicit budgets."
+    },
+    {
+      "reference": "https://eips.ethereum.org/EIPS/eip-8530#networking",
+      "relationship": "The draft describes staggered aggregators. The slot-end relay budget is an explicit modeling choice here."
+    }
+  ],
+  "research_direction": "IV-H EthLib consensus. Quantify the timing assumption for PQ aggregation committees in SOUNDNESS.md.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Consensus/Time.lean",
+        "title": "Consensus.Time and the PQ deadlines",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "The proof imports the timing functions and their arithmetic lemmas. It reasons about success of the actual checked cutoff and aggregate deadline in a PQ slot.",
+        "priority_evidence": "Definitions pinned by EthLib commit 102cfcdca98a8fd0979a0ca5d354147007f1ec96."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4071",
+        "title": "Exact PQ aggregation cutoff frontier: first-failure order, position-free cutoff-due gap, monotonicity (EthLib@102cfcdc) (formal)",
+        "authors": [
+          "pspc74328527"
+        ],
+        "relationship": "This proves the cutoff error order, monotonicity and same-position gap. It does not quantify over missing positions or turn all three time budgets into a single capacity criterion.",
+        "priority_evidence": "Public blueprint PR 4071 available before this work. Cited for its stated scope."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1231",
+        "title": "Exact slot deadline and aggregator stagger characterization for EthLib Consensus.Time",
+        "authors": [
+          "wildan1986"
+        ],
+        "relationship": "This describes component rounding and deadline arithmetic for each duty and position. The new result uses those deadlines jointly across a whole assigned prefix.",
+        "priority_evidence": "Public blueprint PR 1231 available before this work. Cited for its stated scope."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1070",
+        "title": "Mainnet slot timing thresholds",
+        "authors": [
+          "busrolana1212"
+        ],
+        "relationship": "This credited result gives the mainnet deadlines and the 2400 ms gap for the first four positions. Here both presets follow from a configuration-independent iff for arbitrary time budgets and unavailable positions.",
+        "priority_evidence": "ETHPQ credited proof pr-1070-aec8334394e8-88d356bb2a6d."
+      }
+    ],
+    "discovery_basis": "Checked the pinned timing functions and proofs, EthLib SOUNDNESS.md, the credited brick catalog, blueprint research submissions and open PRs in both repositories for overlapping timing and capacity results. I found related individual timing proofs and no equivalent loss-budget criterion in those sources."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/pq-aggregator-timing-capacity.json",
+    "reproduce": "Run pnp check research/submissions/pq-aggregator-timing-capacity.json --lean under the pinned Policy v7 verifier. The checked root is PqTiming.pqTimingCapacity."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x64Fd8122a56C09a6219C515d9261817D31E97Dd6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "Codex developed the ceiling formula, loss-list argument, and checked-arithmetic reduction. Codex also proved the two preset corollaries in Lean and compared the criterion to direct enumeration in a separate numerical model. The only import is the pinned EthLib timing proof module. The cited PRs are context and no credited contribution bundle is imported."
+  },
+  "limitations": "This is a deterministic scheduling equivalence. It uses a caller-supplied assigned prefix and uniform nonnegative millisecond budgets. It requires relay by slot end, a modeling choice separate from attestation inclusion. It does not prove real arrival times, committee occupancy, behavior under suppression, a particular prover speed, inclusion or consensus liveness. A surviving position has time according to these inequalities. Whether it actually produces and sends a proof is outside the theorem."
+}
