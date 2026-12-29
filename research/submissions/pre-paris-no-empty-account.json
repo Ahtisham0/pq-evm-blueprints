@@ -1,0 +1,75 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EIP-161 along EthLib chains: from Spurious Dragon to before Paris, no block that passes stateTransition adds an empty account",
+  "claim": "SELECTED THEOREM `PreParisNoEmpty.result` over EthLib@ffee2219. The new part is EIP-161 touch deletion along EthLib's own transition from Spurious Dragon to before Paris. (B) Take any block at a fork from Spurious Dragon and before Paris that is not the chain's DAO Fork block and passes stateTransition. Then every address whose account after the block is EMPTY_ACCOUNT (nonce 0, balance 0, empty code hash) held EMPTY_ACCOUNT before the block. No premise is put on the state. (C) The same holds along every chain that BlockChain.Reaches through such blocks: the set of addresses holding the empty account never grows. Before Paris the per-write argument of #6487 fails. startState gives every message target the empty account (touchAccount), and modifyState keeps empty results. So the proof is an invariant over the frame stack. Within a frame, every address that newly holds the empty account is touched or is the frame's target. The proof carries this through every step (StepRules families, SELFDESTRUCT with its touched beneficiary, the RIPEMD-160 (0x03) rule of touchedOnError) and through each child. A successful child passes up its touched set and its target when that is empty (touchedOnSuccess). A failed child is rolled back to the state before startState, so the account it created goes too. A creation's new account has nonce 1. The message caller that sends value is the sender frame's target. At the transaction level, the sender (nonce 1 after buyGas), each EIP-7702 authority and the top-level call target are covered. The settlement is covered too: the coinbase gets a positive credit, or, when its balance and the fee are both 0, it is deleted if empty. Then destroyTouchedEmptyAccounts removes every touched empty account. At the block level, rewards are positive: the miner's reward is at least R_block, and each ommer is at most 6 blocks old, so its reward is at least R_block/4. (A) Corollary: with upstream's pinned block step for Paris onward (emptyAccount_of_stateTransition, EthLib #7058, the same result as credited #6487), a chain whose state holds no empty account reaches only such states through any blocks from Spurious Dragon to before Hegota, none of them a DAO Fork block before Paris.",
+  "novelty": "#6487 (credited, Mojtabaa09) proves EIP-7523 from Paris to before Hegota with a per-write argument: no write creates an empty account. Its limitations say verbatim: 'Before Paris, startState touches the target of every message (touchAccount), so the per-write argument does not apply. The result does not claim whether the EIP-161 deletions at the end of each transaction keep the property between Spurious Dragon and Paris.' This record answers that question, yes, with a different argument. The relation it carries (an empty account new since the frame began is touched or is the frame's target) and the call and creation relations (Msg and MsgCreate) are new. These relations follow the touched set through touchedOnSuccess, touchedOnError, finishSelfdestruct, the rollback snapshot, the top-level target rule and the end-of-transaction deletion. At the pin ffee2219, every theorem of Proofs/Evm/Call/Touched.lean and of the NoEmptyAccount files of EthLib #7058 assumes Paris ≤ fork, StaticMessage.lean follows touches before Paris for static calls only, and AccessListComplete excludes the window [Spurious Dragon, Paris). #3733 and #2604 classify destroyTouchedEmptyAccounts alone, open #2975 covers the deletion step alone, and #3264 covers modifyState at Paris. None of them composes the transaction or the block. Upstream #7538 (after the pin) covers the same window for a different property: no address gains nonzero storage at nonce 0 without code; it says nothing about empty accounts. Duplicate check 2026-12-29, title and body over all PRs to #6782: EIP-161, touched, touchAccount, empty account, Spurious Dragon, 7523, #6487.",
+  "limitations": "This record does not show that mainnet had no empty accounts at the Merge, and it does not discharge the EIP-7523 Merge-state assumption. Mainnet did hold empty accounts at Spurious Dragon. The theorem only shows that from Spurious Dragon to Paris no block adds a new one. So the Merge-state assumption reduces to the set of empty accounts at the first Spurious Dragon state, which EthLib cannot state. The DAO Fork block is excluded: on mainnet its transfer runs before Spurious Dragon, but EthLib runs it at any pre-Paris fork whose config names that block, and zeroing the balance of a DAO-list account with nonce 0 and no code leaves an empty account. Forks before Spurious Dragon have no touch deletion and are not covered. Empty means EthLib's EMPTY_ACCOUNT; the empty code hash is never evaluated in the kernel. Corollary (A) stops before Hegota, and its Paris part is upstream's emptyAccount_of_stateTransition (EthLib #7058), the same result as credited #6487. #6487 is credited but not declared as a dependency: its source no longer elaborates at ffee2219, where FrameStepRules gained a vouch field (EIP-8565).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6487",
+      "relationship": "Credited (Mojtabaa09): EIP-7523 from Paris to before Hegota. Its verbatim limitation (no claim between Spurious Dragon and Paris, the per-write argument fails there) is the gap closed here with the touch invariant. Not a declared dependency at ffee2219, where its source no longer elaborates; the Paris half of (A) uses upstream's same result (EthLib #7058)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3733",
+      "relationship": "Merged classification of destroyTouchedEmptyAccounts alone (also #2604). This record uses the upstream lemma getAccountOptional_deleteAccounts for that step and adds the frame-stack argument that every new empty account is in the touched set."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2975",
+      "relationship": "Open: end-of-transaction touched-empty deletion as a single function. No transaction or block composition."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3264",
+      "relationship": "Merged: modifyState deletes empty results from Paris. It explains why the per-write argument holds only from Paris."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/7058",
+      "relationship": "Pinned in ffee2219: from Paris, no block adds an empty account. Its emptyAccount_of_stateTransition gives the Paris half of corollary (A). Paris only, the same per-write approach as #6487."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/7538",
+      "relationship": "Upstream after the pin: from Spurious Dragon, no block adds nonzero storage at an address with nonce 0 and no code. Same fork window, different property (storage, not empty accounts); not used here."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/tree/ffee2219818fbdc0d74e95989ac0fa97f3c796eb",
+      "relationship": "Upstream semantics (startState, touchAccount, touchedOnSuccess, touchedOnError, rollbackOnError, destroyTouchedEmptyAccounts, payBeneficiary, payRewards, validateOmmers) and infrastructure reused: processMessage_rel_guarded_byKind, checkInclusion_sender_nonce_ne, prepareFirstFrame_create_nonce, FrameStepRules.step_of_approveSince, the nonce and block-state step rules, getAccountOptional_deleteAccounts, applyBody_steps, BlockChain.Reaches.invariant. Before Paris, upstream follows touches only for static calls (StaticMessage.lean)."
+    }
+  ],
+  "dependencies": [],
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/pre-paris-no-empty-account.json",
+    "reproduce": "Run pnp check research/submissions/pre-paris-no-empty-account.json --lean (EthLib@ffee2219). No declared dependency. The axioms of PreParisNoEmpty.result are propext, Classical.choice and Quot.sound."
+  },
+  "attribution": {
+    "wallet": "0x215BF2d21A85010E3C2Fa20ca50E45dF476993CC",
+    "contributions": "The statement, the frame-stack touch invariant and its call and creation relations, the transaction, settlement, reward and block proofs, and the submission, written with Claude (Anthropic). The Paris-onward block step is upstream's (EthLib #7058), the same result as credited #6487 (Mojtabaa09); the semantics and proof infrastructure are upstream's (EthLib contributors).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6487",
+        "title": "EIP-7523 holds along EthLib chains: from Paris to before Hegota, no block that passes stateTransition creates an empty account",
+        "authors": [
+          "Mojtabaa09"
+        ],
+        "relationship": "Credited record; its limitations leave Spurious Dragon to Paris open.",
+        "priority_evidence": "Credited record; cited (not a declared dependency at ffee2219)."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/tree/ffee2219818fbdc0d74e95989ac0fa97f3c796eb",
+        "title": "ethereum/EthLib, pq branch at ffee2219",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Defines the execution semantics and the frame-relation infrastructure reused here.",
+        "priority_evidence": "Upstream and earlier; only the pre-Paris touch invariant and its consequences are claimed."
+      }
+    ],
+    "discovery_basis": "Reading #6487's limitations and the Paris premise on every upstream touch theorem: before Paris no theorem follows the EIP-161 touched set. touchedOnSuccess and the rollback snapshot suggested the frame-stack invariant."
+  },
+  "research_direction": "EthLib execution: the EIP-161 / EIP-7523 empty-account invariant across forks, at chain level (Blueprints policy v7)"
+}
