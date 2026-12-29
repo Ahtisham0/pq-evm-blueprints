@@ -1,0 +1,50 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib: queued builder withdrawals at Gloas can alone fill the payload budget and stall the partial-withdrawal read to zero",
+  "claim": "Over pinned EthLib (EthLib.Consensus.Transition.Withdrawals), from Gloas getExpectedWithdrawals reads the queued builder withdrawals (getBuilderWithdrawals) before the queued partial withdrawals (getPendingPartialWithdrawals), sharing one payload budget of MAX_WITHDRAWALS_PER_PAYLOAD - 1 between them. This record proves that whenever a state's queued builder withdrawals alone already number at least that budget, getBuilderWithdrawals fills the budget exactly (builderWithdrawals_can_stall_partials), and the very next call to getPendingPartialWithdrawals then reads and pays zero entries of the queued partial withdrawals, for any epoch, for any content of that queue, due and eligible entries included. The two private helper facts (builderLoop_fills, an induction showing the builder-withdrawal read loop saturates any budget the queue is long enough to fill, and partialsLoop_zero, a direct computation that the partial-withdrawal read loop halts at its very first entry once its budget is already spent) are proved from the pinned definitions with no additional hypothesis on the state.",
+  "novelty": "Fresh search 2026-12-29: GitHub PR title/body search across pq-evm-blueprints, every state (open, closed, merged), for 'builder withdrawal partial rate', 'getExpectedWithdrawals' and 'builder withdrawals come first' returns credited PR 6514 itself (the queued-partial no-stall record this one bears on) plus unrelated accounting records (6502 rejected on a different subject: list-cap/balance-debit conservation, not the inter-queue rate; 4027/4604 rejected, about processed-count bounds against each queue's OWN size, not the cross-queue budget-sharing effect; 1579 rejected, about the pre-Gloas eligible-vs-ineligible read/pay distinction with prior always empty). None of these, nor credited PR 6514's own limitations text, nor the pinned upstream library (EthLib.Consensus.Proofs.Transition.BalanceCappedWithdrawals, which proves a per-validator balance FLOOR still holds despite builder-withdrawal interference at Gloas, a different and weaker claim than a processed-count reaching exactly zero) states or proves that the queued-partial read count can be driven to zero. Credited 6514 states its own gap directly: 'The run ends before Gloas, where builder withdrawals come first and the rate fails. No example run is constructed.' This record is that construction, as a general fact rather than one numeric example, since BuilderPendingWithdrawals is an unbounded ProgressiveList (EthLib.Serialization.Ssz.Typed.Collections) with no static cap blocking the scenario, and credited PR 5904's own framing (the builder-withdrawal queue can legitimately sit large for many blocks absent full parent payloads) confirms it is reachable in a real run, not vacuous.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6514",
+      "relationship": "Credited (475 points): proves the queued partial-withdrawal is paid or dropped within n blocks on Electra/Fulu, i < 8n, and discloses as its own limitation that the run stops before Gloas because builder withdrawals come first and the rate fails, with no example run constructed. This record is that example, as a general fact."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/BalanceCappedWithdrawals.lean",
+      "relationship": "Pinned upstream proofs that already model the builder-withdrawals-then-partials composition at Gloas in depth (getPendingPartialWithdrawals_loop_mirror and related private lemmas), but only to show a per-validator balance floor still holds despite fewer payments; no theorem there states or needs the processed count to reach zero."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5904",
+      "relationship": "Merged: the builder-withdrawal queue's own no-stall bound (every entry below f*(MAX_WITHDRAWALS_PER_PAYLOAD-1) is paid by full parent number f). Cited only for its framing that the builder queue can sit at or above the payload budget for many blocks absent full parents, which is what makes this record's hypothesis reachable in a real run rather than vacuous."
+    }
+  ],
+  "research_direction": "General proof that queued builder withdrawals alone can exhaust the Gloas payload budget and stall the entire queued partial-withdrawal read to zero.",
+  "provenance": {
+    "mode": "formalization",
+    "discovery_basis": "Read credited PR 6514's disclosed limitation ('the run ends before Gloas... No example run is constructed') and the pinned EthLib.Consensus.Transition.Withdrawals.getExpectedWithdrawals source directly: builders are read before partials, and getPendingPartialWithdrawals's own room computation (min(prior.size + MAX_PENDING_PARTIALS_PER_WITHDRAWALS_SWEEP, MAX_WITHDRAWALS_PER_PAYLOAD - 1)) shows the partial budget shrinks as the builder prefix grows, reaching zero once prior.size = MAX_WITHDRAWALS_PER_PAYLOAD - 1. Confirmed BuilderPendingWithdrawals has no static size cap (ProgressiveList, EthLib.Serialization.Ssz.Typed.Collections) so the hypothesis is reachable. Searched the whole pq-evm-blueprints PR history (gh search prs, every state) for the relevant function and mechanism names before building; read the pinned upstream BalanceCappedWithdrawals.lean in full to confirm no existing theorem states the zero-count fact.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6514",
+        "title": "Partial-withdrawal queue no-stall bound (Electra/Fulu), i < 8n",
+        "authors": [
+          "MuncleUscles pq-evm-blueprints contributors"
+        ],
+        "relationship": "States the exact open gap this record closes with a general proof instead of a single example.",
+        "priority_evidence": "Read in full on 2026-12-29: limitations section names the Gloas gap explicitly and says no example run is constructed."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-gloas-builder-withdrawals-stall-partials.json",
+    "reproduce": "pnp preflight PR_NUMBER --wait (6-checker Lean 4.36.0). Theorem EthLib.Consensus.builderWithdrawals_can_stall_partials over pinned EthLib@ffee2219; axioms propext, Classical.choice, Quot.sound only."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Submitted by PowerVANO; compiled with Lean 4.36.0 at --trust=0, no warnings, axioms checked, leak-check clean."
+  },
+  "limitations": "This is a general sufficient-condition proof, not a claim about any specific concrete chain or client run: it shows the processed count is forced to zero whenever the builder-pending-withdrawal queue already has at least MAX_WITHDRAWALS_PER_PAYLOAD - 1 entries, for any state satisfying that hypothesis, but constructs no single named BeaconState witness with concrete validator or builder data. It says nothing about the builders-sweep or validators-sweep stages that follow in getExpectedWithdrawals, about which validators or builders are themselves eligible, or about whether a real mainnet run reaches the hypothesis; PR 5904's framing is cited only to show the hypothesis is not vacuous, not as a proof that it occurs on mainnet. It also does not propose a replacement bound for the Gloas-or-later case, only that credited 6514's own rate does not extend there."
+}
