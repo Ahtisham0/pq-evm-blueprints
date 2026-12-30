@@ -1,0 +1,75 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "The mainnet MLDSAForward2 bytecode ends without error exactly from 10,758 gas, then spends exactly 10,758 gas and returns 2,048 bytes, on every call data",
+  "claim": "For every call data, the runtime code of MLDSAForward2 deployed on mainnet at 0x378b1a8cb95120513d57b6ebe8a6bea4651b6ef3 ends with no error exactly when its frame starts with at least 10,758 gas, and then spends exactly 10,758 gas, returns 2,048 bytes and leaves its state and substate unchanged, over EthLib@ffee2219. The code is src/mldsa/geas/MLDSAForward2.hex of nconsigny/evm-pq-verifiers@1329b29e (the mainnet spotlight of track PR #6914): 7,093 bytes, Keccak-256 0x6e0794fd915e9b38d481482169065cd2660770cfa79b30e8fade4c61aa92e4d5 as in that repository's audit table, written in full in the statement as NatCode.ofNat of a number given in five parts.\nTheorem MldsaGas.result; its statement uses EthLib definitions only. Take any fork from Shapella (PUSH0) with EthLib's one-counter gas meter, any message (any call data, value and caller), gas, transaction state, substate, return data, loop bound and message runner, and a frame that At (Execution/Proofs/Evm/Logic/Symbolic.lean L139-154) describes: this code, its jump destinations, counter 0, empty stack and memory, running, no error. Then runFrame (Execution/Evm/Interpreter.lean L374-382) returns a frame s and never an error; s.error = none if and only if gas >= 10,758; and in that case s is stopped, s.output has 2,048 bytes, s.gas = gas - 10,758, and s.state and s.substate are those of the start. With less gas the frame ends with an error.\nSo a verifier that calls this kernel (its source header says verifiers reach it by STATICCALL) gets a 2,048-byte answer for a fixed 10,758 gas whatever the signature: no call data makes the code revert, overflow or underflow its stack, or cost more or less. This is the gas-bound part of the spotlight's bar, on the deployed bytes of one of its five mainnet contracts.",
+  "novelty": "New here:\n1. The first theorem about a contract of the evm-pq-verifiers mainnet spotlight (#6914): MLDSAForward2's exact gas, output size and unchanged state on every call data, and failure with less gas, on the deployed bytes.\n2. A method for straight-line code of any length: an analysis of the code number that tracks stack depth, pushed constants, memory size and price, with each opcode case proved sound against EthLib's rules and the whole run (7,093 bytes, about 3,300 opcodes) evaluated by the kernel in seconds, in place of one proof step per opcode. A later bundle can reuse it for another straight-line kernel.\nReused by name: EthLib's opcode rules (Logic/Rules.lean, Stack.lean), the run lemmas of NoAbort.lean (no_error) and LessGas.lean (SpecG.low). Credited neighbours: #660 proves the exact gas of a 24,295-byte packed ML-DSA forward NTT kernel of pq-ratchets, #598 and #1077 the FIPS 204 NTT of two ETHDILITHIUM kernels; this is another program, the deployed six-layer kernel.",
+  "limitations": "Gas, output size and state only: the 64 output words are not related to FIPS 204 Algorithm 41, and the lane bounds stated in the code's header (outputs between Q and 15Q for inputs below 2Q) are not proved. The meter is EthLib's one counter, the meter of every fork before Glamsterdam; the state gas meter EthLib uses from Glamsterdam is not covered. That the literal is the deployed code rests on its Keccak-256 matching the audit table, not on a proof. The less-gas case shows an error, not which one. The bundle is above 32,768 bytes, so the jury sees a summary, not the source.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6914",
+      "relationship": "The track's mainnet spotlight: it names MLDSAForward2 at 0x378b1a8cb95120513d57b6ebe8a6bea4651b6ef3 and evm-pq-verifiers@1329b29e, and asks for gas bounds among other results on the deployed bytes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/660",
+      "relationship": "Credited: exact gas of a 24,295-byte packed ML-DSA forward NTT kernel of pq-ratchets in runFrame. Another program, with a selector and input range checks; here the deployed six-layer kernel on every call data."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1077",
+      "relationship": "Credited: the FIPS 204 forward NTT of the 2,342-byte ETHDILITHIUM kernel of pq-ratchets PR 310 in runFrame. A functional result on another program; this record proves no FIPS 204 equivalence."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/598",
+      "relationship": "Credited: the FIPS 204 forward NTT of the 2,353-byte ETHDILITHIUM kernel of pq-ratchets PR 242. Another program, and a functional result where this one is about gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5584",
+      "relationship": "Credited: a deployed 908-byte leanXMSS verifier returns EthLib's verify with at most 80,000 gas. Another deployed code; there a bound, here an exact cost and its converse."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Logic/Rules.lean",
+      "relationship": "EthLib's rules for PUSH, DUP, CALLDATALOAD, MLOAD, MSTORE and RETURN over frames described by At (with Stack.lean for SWAP, the arithmetic opcodes and PUSH0), used by name for each case of the analysis."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Logic/LessGas.lean",
+      "relationship": "SpecG.low, with no_error of NoAbort.lean: a run over gas-monotone steps that never abort gives the outcome with less gas, used by name for the converse."
+    }
+  ],
+  "research_direction": "Mainnet evm-pq-verifiers spotlight: kernel-checked gas and safety results on the deployed MLDSAForward2 bytecode, towards FIPS 204",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "priority_evidence": "Searched the open, merged and closed track pull requests on 2026-12-30, up to number 6914, titles and bodies, for MLDSA, ML-DSA, Forward2, evm-pq-verifiers, nconsigny, 378b1a8c and Dilithium, and the 1,770 credited records for MLDSAForward, evm-pq-verifiers and forward NTT kernels. No pull request treats the spotlight contracts; the nearest records are 660, 598 and 1077, on other ML-DSA kernels.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Evm/Interpreter.lean",
+        "title": "EthLib, the EVM interpreter loop",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "runFrame and step, the execution semantics in which the theorem runs the deployed bytes."
+      },
+      {
+        "priority_evidence": "Searched the open, merged and closed track pull requests on 2026-12-30, up to number 6914, titles and bodies, for MLDSA, ML-DSA, Forward2, evm-pq-verifiers, nconsigny, 378b1a8c and Dilithium, and the 1,770 credited records for MLDSAForward, evm-pq-verifiers and forward NTT kernels. No pull request treats the spotlight contracts; the nearest records are 660, 598 and 1077, on other ML-DSA kernels.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Logic/Rules.lean",
+        "title": "EthLib, rules for opcodes",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The per-opcode rules over At frames that each case of the analysis applies."
+      }
+    ],
+    "discovery_basis": "Searched the open, merged and closed track pull requests on 2026-12-30, up to number 6914, titles and bodies, for MLDSA, ML-DSA, Forward2, evm-pq-verifiers, nconsigny, 378b1a8c and Dilithium, and the 1,770 credited records for MLDSAForward, evm-pq-verifiers and forward NTT kernels. No pull request treats the spotlight contracts; the nearest records are 660, 598 and 1077, on other ML-DSA kernels."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/mldsaforward2-mainnet-code-exact-gas-10758-every-calldata.json",
+    "reproduce": "Run pnp check research/submissions/mldsaforward2-mainnet-code-exact-gas-10758-every-calldata.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa61c1b753b6Fd9542790f8991fF8f8a93d56173b",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Proved in Lean 4 over EthLib@ffee2219; axioms checked."
+  }
+}
