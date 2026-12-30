@@ -1,0 +1,93 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "When can a wallet see a different receipt? Canonical prefix stability and side-block log recovery",
+  "claim": "Over pinned EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb, EthLibReceiptHistory.result proves the following. Take two RPC views along any reachable Engine history from an anchor. Require its parent to remain unknown at the later endpoint and both views to start just above that parent. If the first view finds a transaction and the original block hash is canonical at the later endpoint, the first hit, transaction object response and receipt response are unchanged. Even off chain, the original block record, block receipts response and every block-hash log query are preserved. Given successful original block receipts, the old transaction receipt is the indexed element and the later logs are precisely the filtered concatenation of those receipts' logs.",
+  "novelty": "A stable record alone does not fix which block wins a first-hit search. We recover adjacent parents from chainOf, identify records across reachable views and walk backwards from a shared hash to the common missing boundary. Equality of the entire ordered prefix transports the absence of an earlier match, without a transaction hash uniqueness premise or continuous canonicality. The same argument links the old receipt index to log queries after a branch change.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5127",
+      "relationship": "Locates the first match within one list. We transport that match across Engine histories."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4990",
+      "relationship": "Relates receipt numbering and logs within a block. Here the original block can become a side block."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6078",
+      "relationship": "Tracks installed filter changes across polls. Our result compares direct wallet reads without any polling history."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1942",
+      "relationship": "Classifies the single-view transaction lookup API without deriving shared prefixes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6139",
+      "relationship": "Concerns subscription failures for frame receipts. This theorem compares direct responses, including errors."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6479",
+      "relationship": "Compares coverage of filter predicates, not persistence of their input records."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6654",
+      "relationship": "Studies polling bounds for range filters. We transport hash-scoped log answers across reachable views."
+    }
+  ],
+  "research_direction": "Prove cross-view consistency of wallet RPC reads under Engine fork choice and block replay.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "priority_evidence": "Checked 6329 indexed submissions through #6724 for transaction lookup, canonical prefixes, reorgs, receipt history, block logs and SOUNDNESS lines 11771 and 11783. Compared first-hit, receipt numbering and polling results with Engine replay and view lemmas.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L11783-L11788",
+        "title": "Receipt lookup and log identity",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Extends single-view facts to two endpoints of an Engine run."
+      },
+      {
+        "priority_evidence": "Checked 6329 indexed submissions through #6724 for transaction lookup, canonical prefixes, reorgs, receipt history, block logs and SOUNDNESS lines 11771 and 11783. Compared first-hit, receipt numbering and polling results with Engine replay and view lemmas.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Engine/Proofs/Node/Replay.lean#L108",
+        "title": "Persistence of valid records",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Identifies equal hashes across the two views during the backward traversal."
+      },
+      {
+        "priority_evidence": "Checked 6329 indexed submissions through #6724 for transaction lookup, canonical prefixes, reorgs, receipt history, block logs and SOUNDNESS lines 11771 and 11783. Compared first-hit, receipt numbering and polling results with Engine replay and view lemmas.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Engine/Proofs/Node/View.lean#L132-L158",
+        "title": "Canonical chain order and availability",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Provides chainOf order and membership of valid records including side branches."
+      },
+      {
+        "priority_evidence": "Checked 6329 indexed submissions through #6724 for transaction lookup, canonical prefixes, reorgs, receipt history, block logs and SOUNDNESS lines 11771 and 11783. Compared first-hit, receipt numbering and polling results with Engine replay and view lemmas.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Rpc/Filter.lean#L345",
+        "title": "Log selection from receipts",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Converts receipt success into concrete later log answers."
+      }
+    ],
+    "discovery_basis": "Checked 6329 indexed submissions through #6724 for transaction lookup, canonical prefixes, reorgs, receipt history, block logs and SOUNDNESS lines 11771 and 11783. Compared first-hit, receipt numbering and polling results with Engine replay and view lemmas."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/engine-canonical-prefix-receipt-history.json",
+    "reproduce": "Run pnp check research/submissions/engine-canonical-prefix-receipt-history.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC5Dcc18f5b320CBc9873c01Ba3df2876690D002C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Submitted by JspIIV; compiled with Lean 4.36.0, axioms checked."
+  },
+  "limitations": "One anchored Engine history with successful endpoint views and the specified lower boundary. No claim about pruning clients, finality, continuous canonicality, or two independent nodes. A branch change need not change a response. Equality includes errors. Extracting the indexed receipt and concrete filtered logs requires successful old block receipts."
+}
