@@ -1,0 +1,85 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "One request separates every nonconstant family of minimal failing EVM callee contracts",
+  "claim": "Fix any fork, lawful gas meter, starting frame and postcondition. A callee relation fails when the native SpecUnder triple for that single start and postcondition does not hold. Every failing relation contains a finite inclusion-minimal failing table with at most one reply per caller and message. In every family of inclusion-minimal failing relations with two distinct members, some caller and message receive an answer in every member and different answers in at least two members. The family may be infinite.",
+  "novelty": "Finite partial functions can conflict in pairs without sharing any key across the family. The proof extracts a finite set of successful replies that forces failure, then minimizes it. The intersection of distinct minima satisfies the triple. A runner answering wherever that intersection permits a gas-bounded reply leads to a common request. Every failing witness must replay the same prefix even at a different gas bound, since an early runner error would satisfy the abort alternative. This yields a single branching request for the entire family.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3954",
+      "relationship": "Transfers runs under agreement. Here the responding relation and gas bound may both change."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6669",
+      "relationship": "Confines reachable requests within an audit. The family split must produce a shared request."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6843",
+      "relationship": "Realizes independent step choices for one relation. The intersection argument compares different minimal relations."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6850",
+      "relationship": "Recovers first occurrences for one runner. This work follows successful reply triples and compares arbitrary families."
+    }
+  ],
+  "research_direction": "EVM bytecode refinement and callee assumptions in message triples",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3954",
+        "authors": [
+          "huangyuting88"
+        ],
+        "title": "EVM frame loop observer and bound refinement exact",
+        "relationship": "Transfers runs under agreement. Here the responding relation and gas bound may both change.",
+        "priority_evidence": "Public Blueprints PR 3954 before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6669",
+        "authors": [
+          "helvb"
+        ],
+        "title": "Characterize every reachable EVM child request from an EthLib SpecOn contract",
+        "relationship": "Confines reachable requests within an audit. The family split must produce a shared request.",
+        "priority_evidence": "Public Blueprints PR 6669 before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6843",
+        "authors": [
+          "alaminvyn"
+        ],
+        "title": "Independent child replies characterize EthLib message contracts for every lawful gas meter",
+        "relationship": "Realizes independent step choices for one relation. The intersection argument compares different minimal relations.",
+        "priority_evidence": "Public Blueprints PR 6843 before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6850",
+        "authors": [
+          "alaminvyn"
+        ],
+        "title": "Two-request tests determine the order of direct EVM child requests",
+        "relationship": "Recovers first occurrences for one runner. This work follows successful reply triples and compares arbitrary families.",
+        "priority_evidence": "Public Blueprints PR 6850 before this submission."
+      }
+    ],
+    "discovery_basis": "Derived from SpecUnder, StepBy and runFrame_induct at EthLib ffee2219. Compare classical sequentiality indices (Vuillemin and Milner, https://plato.stanford.edu/entries/games-abstraction/). The abstract distinction from stability is established. The question here is whether native minimal failures always admit one common separating request. No imported research bundles."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/evm-callee-separation.json",
+    "reproduce": "Verify EthLib.Execution.Evm.Logic.specUnder_callee_separation using Policy v7 with EthLib ffee2219."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xAbfc1b8Bd5dd1a9C3383cf60c9388f35558B9BAD",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Al Amin scoped this work. Codex developed the mathematical argument and Lean formalization.",
+    "agent": {
+      "harness": "Codex",
+      "workflow": "Pinned native Lean development with local kernel export and intake checks"
+    }
+  },
+  "limitations": "Minimality is by inclusion. There is no claim of minimum cardinality, a computable enumeration, a failure for deployed bytecode or a common request across different starting frames."
+}
