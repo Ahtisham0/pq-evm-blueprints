@@ -1,0 +1,97 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "If two conflicting blocks are ever finalized, validators with a third of the stake are accountable, and an honest proposer can slash each double voter",
+  "claim": "Over pinned EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb, EthLibPunishableConflict.result proves the following. Take two runs of the beacon chain from one genesis that split at a state x, one to the state of an honest proposer at Fulu, one to any state before the PQ fork, and let them finalize conflicting checkpoints, with the active keys and stake stable since the split. Unless SHA-256 collides in the runs, there is a set of validators that are active and unslashed at x, with at least a third of that stake, and each one of them is slashed already at the state of the proposer, or signed two different headers of one slot that a block of a run has checked, or can be slashed now: there is a signed block of the proposer, for its slot and on its parent, with one attester slashing and with the signature that the secret key of the proposer makes, such that applySignedBlock with every check on accepts it and the validator is slashed after it. The proof builds that slashing from votes that blocks of the two runs have checked, also when one of them is an aggregate of many signers that was seen on the other branch only. The divisors of a slashing in the preset are taken to be positive, as they are in the mainnet preset.",
+  "novelty": "The library proves the bound of a third (accountable_safety_third) and stops there: SOUNDNESS.md says at line 10709 that these theorems alone do not show that a block of either run could include a slashing built from those signatures, and gives the reasons at line 10710. The honest block of the library carries no slashing by definition. The theorem joins the two ends. It takes the votes behind each accountable key out of the runs (verifiedConflict_of_accountable), shows that each one is still valid at the state of the proposer, also a vote from the other branch, and that both name the validator at one index, since the keys are distinct. Then it runs the whole block with that evidence: a slashing of many voters at once, for which the room in the exit queue, the slashed balance and the proposer reward is carried from one voter to the next at Fulu, where the library has it from Gloas only, and then the sync aggregate, the state root and the signature.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6569",
+      "relationship": "Open, by the same author: the next honest proposer has a valid block for two votes that are signed by one validator alone and are given as valid at the state. It has no runs, no finality and no aggregates. Here the evidence is not given: it is taken from two chains that finalized conflicting blocks, with aggregates of many signers, and the result is about a third of the stake."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4952",
+      "relationship": "Merged: the attester slashing of one validator succeeds at its turn in a block, over more forks and epochs. It takes the signatures as given and a block whose other steps succeed. That such a block exists and passes, and that the evidence comes out of the conflict, is what is proved here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2758",
+      "relationship": "Merged: the bound of a third for accountable validators on two runs, by index and across the PQ fork. It says who is accountable. It does not show that any of them can be slashed by a block."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3194",
+      "relationship": "Merged: the same kind of bound with a drift known in advance and a weak subjectivity horizon. It is about how much stake is accountable, with no slashing operation and no block."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3225",
+      "relationship": "Merged: accountable validators really signed the conflicting messages, by reductions for the signatures. It goes from a check to a signer; here the checks are turned into a slashing that a block carries."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5712",
+      "relationship": "Merged: other forms of the bound on two runs, with exits and new validators counted. It ends at the bound, as the library does, with no block that slashes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/489",
+      "relationship": "Merged: from PQ, the slashing of many voters is a fold of single slashings and succeeds with enough room. It is one operation at later forks, not a block and not evidence from a finality conflict."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/DirectSafety/Includable.lean",
+      "relationship": "Carries evidence of accepted checks to another state and shows when the slashing operation fails at its last check. The keys and versions are left to the caller and no block is built, as SOUNDNESS.md lines 10709 to 10822 note."
+    }
+  ],
+  "research_direction": "Accountable safety made real: a finality conflict gives valid blocks that slash the offenders behind a third of the stake",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "priority_evidence": "Searched the open, merged and closed track pull requests on 2026-12-28, up to 6584, for accountable safety, offenders, culprit, conflicting finalized, slashed by a block, punish, slashable stake and slashing evidence; the nearest are listed in the prior art.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md",
+        "title": "EthLib, soundness notes",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Line 9238 says that the theorems on accountable safety do not show that a block could include a slashing built from those signatures; line 10710 says what can go wrong."
+      },
+      {
+        "priority_evidence": "Searched the open, merged and closed track pull requests on 2026-12-28, up to 6584, for accountable safety, offenders, culprit, conflicting finalized, slashed by a block, punish, slashable stake and slashing evidence; the nearest are listed in the prior art.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/DirectSafety/Safety.lean",
+        "title": "EthLib, direct accountable safety",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Defines accountableKeys and proves the bound of a third and the two checked messages of each accountable key, which the theorem starts from."
+      },
+      {
+        "priority_evidence": "Searched the open, merged and closed track pull requests on 2026-12-28, up to 6584, for accountable safety, offenders, culprit, conflicting finalized, slashed by a block, punish, slashable stake and slashing evidence; the nearest are listed in the prior art.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Transition/StateTransition.lean",
+        "title": "EthLib, the state transition",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Defines processBlock and applySignedBlock, the full step of a signed block that the theorem runs."
+      },
+      {
+        "priority_evidence": "Searched the open, merged and closed track pull requests on 2026-12-28, up to 6584, for accountable safety, offenders, culprit, conflicting finalized, slashed by a block, punish, slashable stake and slashing evidence; the nearest are listed in the prior art.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/HonestBlockInput.lean",
+        "title": "EthLib, the block of an honest proposer",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Defines HonestBlock, the block without operations into which the evidence is put."
+      }
+    ],
+    "discovery_basis": "Searched the open, merged and closed track pull requests on 2026-12-28, up to 6584, for accountable safety, offenders, culprit, conflicting finalized, slashed by a block, punish, slashable stake and slashing evidence; the nearest are listed in the prior art."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-two-finalized-blocks-means-a-third-can-really-be-slashed.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-two-finalized-blocks-means-a-third-can-really-be-slashed.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC5Dcc18f5b320CBc9873c01Ba3df2876690D002C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Submitted by JspIIV; compiled with Lean 4.36.0, axioms checked."
+  },
+  "limitations": "It is a theorem on the EthLib model and says nothing on client programs. The proposer is at Fulu and the other run ends before PQ. The finalized epoch on the chain of the proposer is at most that of the other chain. The bound of a third is that of the library, with its conditions: a genesis of deposits, enough active stake, and active keys and balances that are stable since the split, which leaves out validators that join or exit. The conflicting votes must be of the fork of the proposer, by validators that were in the registry at the split and before the block that checked them, with a fork version that the state of the proposer reads the same, and the accountable validators must be activated and not yet withdrawable; an old vote, or an offender that has left, is not covered. A validator whose fault is two headers of one slot is reported and not slashed by a new block here. There is one block for each offender, each on the same state; the theorem does not chain them to slash all of them. The statement says that the block has one attester slashing and does not name its two votes; the proof takes them from the runs. The block of the proof carries the evidence and nothing else: no attestations, deposits, exits or execution requests, and an empty sync aggregate. That the execution payload passes after the header of any block that passes, that the reward of a sync committee member can be computed, and that a signature by the secret key of the proposer verifies are premises. The state must be within a budget for the stake, with room to the end of 64 bits, and the preset and configuration meet conditions that are listed. It does not say that a proposer will include the evidence or how large the loss is. The divisors of a slashing in the preset are positive (Preset.SlashingDivisorsPositive), which EthLib proves of the mainnet preset. The theorem is about the state transition; the pause of attester slashings of EIP-8560 is a rule of the fork choice."
+}
