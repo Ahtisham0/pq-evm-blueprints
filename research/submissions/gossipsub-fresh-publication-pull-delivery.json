@@ -1,0 +1,93 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "A selected GossipSub peer can receive a new publication with just one request slot left",
+  "claim": "Over pinned EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb, EthLibGossipPull.result proves the following. After a fresh local publish and the next heartbeat, a selected full-message peer can obtain the message through three actual RPC packets. The heartbeat emits the advertisement, the receiving router requests the ID, the publisher answers from its shifted cache and the receiver delivers the original message to its application. One remaining IHAVE slot and one remaining requested ID suffice for arbitrary prior cache contents.",
+  "novelty": "Derives both the announcement and the request from the two router states. The new ID leads its topic window, stays first through byte conversion, seen filtering and duplicate elimination, and survives the request cap. The proof then follows the shifted sender cache, retained answer counts and changed receiver state through the return leg.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6877",
+      "relationship": "Starts with a final request naming the publication and handles interleavings. We derive that request from heartbeat output and follow the answer to the receiving application."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4076",
+      "relationship": "Orders answers to supplied requests. We construct the request from a fresh publication at a different router."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2974",
+      "relationship": "Describes standalone gossip emission. We derive the leading ID after publication and follow the actual emitted packet."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6731",
+      "relationship": "Identifies wanted ID membership. We need first position through the quota and a complete delivery exchange."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3193",
+      "relationship": "One IHAVE handler does not supply the originating heartbeat or the final delivery at the updated receiver."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5939",
+      "relationship": "Cache replay concerns history reconstruction. This proof uses the post-heartbeat cache to serve a real request."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4364",
+      "relationship": "Studies scoring, mesh behavior and promise penalties. Here the conclusion is a positive three-packet delivery result."
+    }
+  ],
+  "research_direction": "Connect local publication and heartbeat selection to the full IHAVE, IWANT and application delivery exchange.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "priority_evidence": "Checked 6500 indexed PRs through #6895 for gossipOf, receiveIHave, IHAVE emission, wantedIds, receiveRpc_answer_mem and gossip history. Compared #6877 and the open direct mesh broadcast proof.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L4944-L4945",
+        "title": "Request provenance",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Describes where requests go and the two gossip thresholds."
+      },
+      {
+        "priority_evidence": "Checked 6500 indexed PRs through #6895 for gossipOf, receiveIHave, IHAVE emission, wantedIds, receiveRpc_answer_mem and gossip history. Compared #6877 and the open direct mesh broadcast proof.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L4999-L5004",
+        "title": "Gossip quotas and individual answers",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Gives an answer for an already supplied request with an eligible ID and a cache hit."
+      },
+      {
+        "priority_evidence": "Checked 6500 indexed PRs through #6895 for gossipOf, receiveIHave, IHAVE emission, wantedIds, receiveRpc_answer_mem and gossip history. Compared #6877 and the open direct mesh broadcast proof.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Networking/Gossip/Router.lean#L1155-L1212",
+        "title": "Heartbeat emission",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The sender emits gossip before shifting its history and filtering answer counts."
+      },
+      {
+        "priority_evidence": "Checked 6500 indexed PRs through #6895 for gossipOf, receiveIHave, IHAVE emission, wantedIds, receiveRpc_answer_mem and gossip history. Compared #6877 and the open direct mesh broadcast proof.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Networking/Proofs/Gossip/Router.lean#L2095-L2115",
+        "title": "Serving a cache hit",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Used after deriving the request and the state of the sender after processing it."
+      }
+    ],
+    "discovery_basis": "Checked 6500 indexed PRs through #6895 for gossipOf, receiveIHave, IHAVE emission, wantedIds, receiveRpc_answer_mem and gossip history. Compared #6877 and the open direct mesh broadcast proof."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/gossipsub-fresh-publication-pull-delivery.json",
+    "reproduce": "Run pnp check research/submissions/gossipsub-fresh-publication-pull-delivery.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC5Dcc18f5b320CBc9873c01Ba3df2876690D002C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Submitted by JspIIV; compiled with Lean 4.36.0, axioms checked."
+  },
+  "limitations": "Assumes immediate heartbeat after publication, a joined publisher topic, selection for full gossip, positive gossip depth and at least two history windows. Both peers pass the graylist and gossip gates. The ID is fresh at each endpoint, the receiver joins the topic and accepts the payload, and all three quotas have room. The modeled RPCs use shared settings, ID and validation functions and the same exchange time. The theorem exhibits a delivery path. It does not prove peer selection, transport delivery, or progress through arbitrary interleavings."
+}
