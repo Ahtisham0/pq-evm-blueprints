@@ -1,0 +1,70 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "A beacon node that removes invalid payloads between its blocks, ticks and votes still has a head exactly when it holds its justified block (before Gloas)",
+  "claim": "InvalidRunsHead.result, over ethereum/EthLib at the pinned commit ffee2219, with no definition of its own in the statement and no dependency.\nTake a mainnet fork choice store at a fork before Gloas that Store.ReachableWithInvalidPayloads reaches from an anchor: the handlers onTick, onBlock, onAttestation and onAttesterSlashing, and Store.onInvalidPayload, in any order and any number of times. So blocks, ticks, votes and slashings may follow a removal, and a tick may also set the clock back. Premises: the anchor state keeps the state-transition Invariant; the anchor block starts an epoch and is not after its state; any block whose root is the parent root of the anchor block sits at an earlier slot than the anchor block (true for the real parent); the final store holds the state of its justified checkpoint, with at most 2 * 10^17 Gwei of active stake.\nConclusion: Store.getHead succeeds if and only if the store holds the block of its justified checkpoint.\nThe proof is one invariant kept by every step of the run, removals included: the store is linked under the anchor's parent root and never holds a block there; every block sits at or after the anchor and every block without a held parent at or before it; every latest vote and the boost name held blocks; every held state keeps the Invariant; every held block has an unrealized justification; the finalized epochs stay within the epochs whose first slot fits 64 bits; the clock reads a slot. From it the viable tree, every voting source and every weight are computed.\nConsumer: produceAttestationData_internal_iff (ValidatorData.lean L311) refuses with code 500 when the store has no head (its first case); SOUNDNESS.md L12930 lists the head as a remaining code-500 case.\nAxioms: propext, Classical.choice, Quot.sound.",
+  "novelty": "Closes the case left open by credited #6531 (JspIIV), quoted from its limitations: \"The removals follow each other with no block, vote or tick between them; a later tick can move the justified checkpoint, as submission 4348 shows, and is not covered.\" EthLib names the same gap after porting #6531 (pq 81f36e97, #7624, not in the pin): \"It does not cover a block, a tick or an attestation after a removal, as `Store.ReachableWithInvalidPayloads` allows.\" The Gloas port on master (#7685) also keeps \"no other handler step between them\".\n#6531 builds its facts once from a ForwardReachable store and only lets removals keep them. Here no store of the run is reachable in that sense, so the argument is new:\n1. An invariant over Store.ReachableWithInvalidPayloads itself, shown for each handler from its frame and the AddBlockRun of onBlock (new blocks, the pulled-up tip, the boost, the vote of an attestation), and for each removal from the closure of removeDescendants.\n2. The pin's premise that the anchor's parent is not held, which sits on the final store, does not survive a removal in the middle of a run. It is replaced by a condition on blocks with that root, which keeps the parent out of every store of the run.\n3. No forward clock: onTick refuses times before genesis, and every voting source and finalized epoch is bounded by the epoch of a held state, so ticks that set the time back are covered too.\nThe #4348 case is inside the equivalence: a tick that adopts the unrealized checkpoint of a removed block leaves the justified block unheld, and then there is no head.\nDuplicate check 2026-12-30 (all PRs to #6893, EthLib pq and master after ffee2219): no head theorem on interleaved runs.",
+  "limitations": "Forks before Gloas on the mainnet preset and configuration, and a store of one fork; from Gloas the payload nodes and removeFullDescendants are not covered. That the store holds the state of its justified checkpoint is a premise on the final store: a tick or a block can move the justified checkpoint to one whose state the handlers have not stored, and then the head can fail although the block is held, as #6088 describes. That the justified block is held is the condition of the equivalence and is not proved; after a removal it can fail by a tick, as #4348 shows. The anchor condition is on every block whose root is the anchor's parent root, in place of the pin's condition on the final store; a block at a later slot with that root would be a SHA-256 collision with the real parent. Removals are taken as successful, as Store.ReachableWithInvalidPayloads takes them; this does not say which blocks are invalid. Private proof steps of the library on the boost and the proposer score are repeated in the source.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6531",
+      "relationship": "Credited (JspIIV): consecutive removals from a ForwardReachable store keep a head exactly when the justified block stays. Its limitation, a block, vote or tick after a removal, is the case closed here. Its theorem is not used: it needs a ForwardReachable store."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/81f36e97cb6b9e9ba572847ced0e47deb7b14f3e/SOUNDNESS.md#L9415",
+      "relationship": "EthLib #7624 (pq, after the pin) ports #6531 and states the open case: no block, tick or attestation after a removal, as Store.ReachableWithInvalidPayloads allows. Not in the pin, not used."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/InvalidPayloadRuns.lean#L34",
+      "relationship": "Store.ReachableWithInvalidPayloads, the runs of the theorem; its root facts block_of_fork, blockState_of_fork and exists_blockState are used."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/HeadTotality.lean#L810",
+      "relationship": "getHead_ok_iff_of_lt_gloas and getWeight_ok_iff_of_lt_gloas (L587) reduce the head to the viable tree and the weights; used. getHead_exists (L419) needs a ForwardReachable store and the viable tree as a premise."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L12930",
+      "relationship": "Remaining code-500 case: the head that the headers, attestation data and payload attestation data answers need. The consumer produceAttestationData_internal_iff is at BeaconApi/ValidatorData.lean L311."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/Optimistic.lean#L828",
+      "relationship": "Linked.onInvalidPayload, with removeDescendants_eq and the removeBlocks lemmas, keeps the links through a removal; used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4348",
+      "relationship": "Merged (luclu): after an invalidation a tick can adopt a stale unrealized checkpoint and leave getHead without its justified block. That case falls under the equivalence here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6174",
+      "relationship": "Credited (JspIIV): pre-Gloas head exists on forward-reachable stores with no removals; here removals are followed by handlers and there is no forward clock. Not used."
+    }
+  ],
+  "research_direction": "Gap of EthLib #7624, port of #6531: \"It does not cover a block, a tick or an attestation after a removal\". Consumer: produceAttestationData_internal_iff",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/tree/ffee2219818fbdc0d74e95989ac0fa97f3c796eb",
+        "title": "ethereum/EthLib, pq branch at ffee2219",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Pinned library: the run definition, the handler frames and the head and weight lemmas used here.",
+        "priority_evidence": "No theorem at the pin or on the pq and master heads after it states the head on runs where handlers follow a removal; only the invariant, its steps and the equivalence are claimed."
+      }
+    ],
+    "discovery_basis": "#6531's limitation and the SOUNDNESS line of #7624 name the case. The handler frames at the pin give every fact the head needs, and the anchor-parent and clock premises of the pin can be dropped or moved to the anchor."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/invalid-payload-runs-head-interleaved.json",
+    "reproduce": "Run pnp check research/submissions/invalid-payload-runs-head-interleaved.json --lean (Policy v7, EthLib@ffee2219). The axioms of InvalidRunsHead.result are propext, Classical.choice and Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x215BF2d21A85010E3C2Fa20ca50E45dF476993CC",
+    "contributions": "The statement, the run invariant with its steps for every handler and removal, the anchor condition and the head argument, with their proofs, and the submission, written with Claude (Anthropic). The run definition, frames and head lemmas are upstream's (EthLib contributors).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  }
+}
