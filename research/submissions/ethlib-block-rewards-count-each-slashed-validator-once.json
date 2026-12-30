@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Beacon API block rewards: one credit per distinct slashed validator and an exact test for success",
+  "claim": "Both slashing amounts come from the registry and epoch just before operations. Let P be the set of proposer indices from the first header of each proposer slashing. Let A be the union, over attester slashings, of the indices common to the two votes in each pair. Give each slashable validator its effective balance in Gwei divided by the whistleblower reward quotient for the preset and fork, rounded down. Give other or missing records zero weight. The proposer slashing part sums over P. The attester slashing part sums over A minus P. The total adds the sum over their union to the attestation and sync parts. This counts a validator once even across several pairs or when the block slashes its own proposer. EthLibDistinctSlashingRewards.result proves that for any preset and fork, blockRewards returns a given record if and only if these equations hold, the record names the block proposer and the following steps succeed with the stated values. The steps before operations produce the starting state. The ordinary proposer slashings, attester slashings and attestations run in that order, using the original parent slot for attestations. The attestation part is the proposer balance rise across the attestations, floored at zero. From Altair up to but not including PQ, all operations run from the starting state with that parent slot. The participant reward after operations gives a proposer share, and the sync part is that share times the number of set committee bits. Otherwise the sync part is zero. No separate overflow or non-overlap assumption is needed.",
+  "novelty": "The converse lets a caller verify a proposed answer without running either reward accumulator. The pinned blockRewards_slashings theorem extracts two successful folds that carry rewards alongside states. Even knowing that both folds succeed does not identify which part receives a validator named in both lists. The proof tracks the credit left after each ordinary transition: zero on the indices it processed and unchanged everywhere else. Within an attester slashing the API reads one frozen registry while the transition updates it. Distinct indices and preservation of the other records and the epoch make those reads agree. Across operations, removing the spent set from every later sum handles repeated evidence without requiring the lists to be disjoint. In reverse, each final Gwei field bounds its partial sums. The union equation also bounds the three additions for the total. These bounds reconstruct the checked arithmetic rather than assuming it succeeded. This gives a direct check on the slashing amounts in blockRewardsResponse and on their contribution to the total that consensusBlockValue converts to Wei.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/BeaconApi/Rewards.lean#L2861-L3430",
+      "relationship": "The one-step equivalences and distinct indices lemma supply the local reward rules. The block theorems retain the two reward folds, evaluate a single proposer slashing or project fields from a successful answer. They do not give the two weighted sets or the reverse implication. A prior uncredited one-step whistleblower-reward submission (https://github.com/MuncleUscles/pq-evm-blueprints/blob/67f0149f1fff05728fc70f2305fa4ba50bfaf189/reports/pr-5026-ea262ac05248-844a78aaf564.json) only unpacked single-step slashing rewards, not whole-block weighted sets or the converse."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L13470-L13478",
+      "relationship": "Describes the count-once requirement tested for both slashing parts and the use of the total in block production. Lines 13852 to 13854 separate gross credit from the penalty for slashing the proposer."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/bindings/python/tests/consensus/test_beacon_api_block_rewards.py#L352-L366",
+      "relationship": "The overlap test slashes the block proposer first and names it again with other validators. The theorem handles arbitrary lists and states and characterizes success rather than checking fixture values."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/BlockLedger.lean#L1234-L1256",
+      "relationship": "ledger_processAttesterSlashing supplies an existential set for a balance ledger of one operation. It does not compute either API field from the evidence in the whole block."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/3bbec3b0603cbae41ef260e6578bc57214382fd9/research/submissions/ethlib-block-rewards-never-fail-on-mainnet.json",
+      "relationship": "The mainnet result proves existence for applying blocks with matching balances and capped effective balances. It does not identify the two sets or decide which record is returned."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/e1a81abb623c9385599c4da4b44c84b6e60098ff/research/submissions/ethlib-block-rewards-of-a-seated-proposer.json",
+      "relationship": "The seated proposer result relates a total and a sync entry to the net balance change. It excludes slashing the proposer and does not evaluate the two slashing parts."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/dd93a3e8118982a7c091bee269be30921850e05a/research/submissions/slashings-ledger-every-run.json",
+      "relationship": "The slashings vector counts newly slashed stake by changes of flags over accepted blocks. It records full effective balances, not individually rounded credits split by evidence type, and gives no success criterion for the API. Neither the credited two-step attester composition (https://github.com/MuncleUscles/pq-evm-blueprints/blob/a4a0b9a5a5eac62f1914da98ed369085dd77f433/research/submissions/attester-slashing-two-step-composition-frontier.json) nor a prior uncredited cross-type one-shot composition (https://github.com/MuncleUscles/pq-evm-blueprints/blob/67f0149f1fff05728fc70f2305fa4ba50bfaf189/reports/pr-5255-3532f5571ec1-4915e8ae5254.json) treats whole-block lists, rounded whistleblower credits or the Beacon API equivalence."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/BeaconApi/Rewards.lean#L489-L590",
+      "relationship": "Defines the checked reward accumulators, blockRewards and its API consumer. The equivalence keeps the ordinary state transitions but replaces the reward accumulators with sums from one state."
+    }
+  ],
+  "research_direction": "Check the slashing amounts in a Beacon API response and their contribution to block value from one registry snapshot.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "The documented overlap test prompted the question of whether a single registry suffices for the entire block. Comparing the ordered transition with the reward reads led to the remaining-credit invariant and the reverse construction from the candidate amounts. The proof uses the pinned EthLib lemmas directly and imports no prior submission."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-block-rewards-count-each-slashed-validator-once.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-block-rewards-count-each-slashed-validator-once.json --lean with the track policy that pins EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Developed the set formulas, formalized the equivalence in Lean and checked the proof with AI assistance."
+  },
+  "limitations": "This is a success criterion for the EthLib reward calculation, not for block acceptance. It does not prove that every block succeeds or specify which error occurs first. The sets compute amounts only. A zero weight cannot make a failed validator read succeed, and an attester slashing that slashes nobody fails. A zero whistleblower reward quotient prevents any slashing step from succeeding, even though natural-number division in the formula returns zero. Empty slashing lists contribute zero. The sync calculation does not validate the sync aggregate. The slashing parts are gross rewards, not the net balance change after any penalty to the block proposer."
+}
