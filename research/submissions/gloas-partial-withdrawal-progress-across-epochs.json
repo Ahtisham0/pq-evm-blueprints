@@ -1,0 +1,80 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "From Gloas on, builder payments cannot starve due validator withdrawals: enough full blocks process a sure minimum even as new ones arrive",
+  "claim": "Over pinned EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb, EthLibQueueProgress.result proves the following. For any finite sequence of successful advanceSlot and processBlock steps at one fork from Gloas onward with the mainnet preset, start with m due requests at the front and q queued builder withdrawals. Let E be elapsed epochs and F the count of full parent sweeps. For z = q + 32 E, at least min(m, 8 F - (8 floor(z / 14) + max(0, z mod 14 - 6))) requests are read, with saturating subtraction. The initial list after dropping the cumulative read count is a prefix of the final queue.",
+  "novelty": "Charge future releases to the queue before the first step. Epoch transitions add at most 32 entries. Full parents can add one and serve fifteen. The decrease of the loss function plus service of the surviving prefix pays for eight positions. The proof follows actual operations including parent requests, slashings and skipped slots. It derives the queue frames.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3051",
+      "relationship": "Uses the same loss function within a single epoch. We charge repeated releases across arbitrary epoch boundaries and track the original prefix independently of newly mature entries."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6514",
+      "relationship": "Covers Electra and Fulu before builders have priority. Its rate of eight per block need not hold here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5904",
+      "relationship": "Bounds service for the higher priority builder queue. This proof concerns competing validator requests."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6058",
+      "relationship": "Tracks places in builder lists and queues. Here service is quantified for the other queue."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5303",
+      "relationship": "Proves maturity order. Here a due prefix suffices without a global order assumption."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5007",
+      "relationship": "Bounds total queue size without quantifying service of entries."
+    }
+  ],
+  "research_direction": "Prove validator withdrawal progress under competition from the builder queue across epoch transitions.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "priority_evidence": "Compared WithdrawalProgress, mature partial, partial withdrawals, full parent, 6892, 8812, builder starvation and epoch changes through PR 6706.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L8131",
+        "title": "Partial payment accounting",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Describes builder priority from Gloas. This result addresses progress under that priority."
+      },
+      {
+        "priority_evidence": "Compared WithdrawalProgress, mature partial, partial withdrawals, full parent, 6892, 8812, builder starvation and epoch changes through PR 6706.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Transition/BuilderPayments.lean",
+        "title": "Epoch release",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The proof bounds the new backlog from the first epoch of payments."
+      },
+      {
+        "priority_evidence": "Compared WithdrawalProgress, mature partial, partial withdrawals, full parent, 6892, 8812, builder starvation and epoch changes through PR 6706.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Transition/Withdrawals.lean",
+        "title": "Expected withdrawals",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The two actual reading loops determine the lower bound on service."
+      }
+    ],
+    "discovery_basis": "Compared WithdrawalProgress, mature partial, partial withdrawals, full parent, 6892, 8812, builder starvation and epoch changes through PR 6706."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/gloas-partial-withdrawal-progress-across-epochs.json",
+    "reproduce": "Run pnp check research/submissions/gloas-partial-withdrawal-progress-across-epochs.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC5Dcc18f5b320CBc9873c01Ba3df2876690D002C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Submitted by JspIIV; compiled with Lean 4.36.0, axioms checked."
+  },
+  "limitations": "Fixed Gloas or later fork. Mainnet preset, arbitrary config and checks. A successful slot and block trace supplies the actual intermediate states and cumulative full and read counters starting at zero. Only the first m entries must already be due. No guarantee of full parent production, payment eligibility, payout amount, wall time, fork upgrades or signed block production. The bound may be zero on sparse traces."
+}
