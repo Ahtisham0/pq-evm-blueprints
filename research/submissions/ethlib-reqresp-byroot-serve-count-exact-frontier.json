@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact EthLib by-root req/resp serve count: envelopes and column sidecars counted with multiplicity, sharp iff held (formal)",
+  "claim": "Exact count frontier of the pinned EthLib@ffee2219 by-root req/resp servers serveEnvelopesByRoot (Gloas ExecutionPayloadEnvelopesByRoot v1, EIP-7732) and serveColumnsByRoot (Fulu DataColumnSidecarsByRoot v1, EIP-7594), for every preset/config, held list and request, with no hypotheses: (1) the envelope answer length equals exactly the number of requested root occurrences whose root the node holds, counted with multiplicity -- a root requested twice is served twice, never deduplicated -- is at most the request length, attains the full request length iff every requested root is held, and is zero iff no requested root is held; (2) the column sidecar answer length equals exactly the sum over requested identifiers of the number of requested column-index occurrences whose (root, index) pair the node holds, again with multiplicity, is at most the total requested pair count, attains it iff every requested pair is held, and is zero iff no requested pair is held. Both boundaries are sharp in both servers.",
+  "novelty": "Fresh three-gate refresh on 2026-12-30 (bricks 7272 titles/surface statements, blueprints open 810, closed recent 400 by title, key-function search): serveEnvelopesByRoot, serveColumnsByRoot and chainPayloads have zero bricks hits and zero open/closed title hits. Upstream EthLib Proofs companions prove membership/validity/existence (mem_held_and_requested_of_mem_serveEnvelopesByRoot, exists_mem_serveEnvelopesByRoot_iff, held_and_requested_of_mem_serveColumnsByRoot, serveColumnsByRoot_ne_nil_iff) but no exact answer-length count with multiplicity or sharp full/zero boundaries for either server. Nearest credited genre: req/resp goodbye reason-code exact fiber and eth_capabilities answer fiber; neither states by-root serve counts.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6862",
+      "relationship": "Credited: req/resp goodbye reason code exact fiber. Disconnect codes, not by-root serving counts."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6589",
+      "relationship": "Credited: eth_capabilities answer fiber. RPC capabilities object, not req/resp envelope/column serving."
+    }
+  ],
+  "research_direction": "EthLib repo-wide characterization: exact by-root req/resp serving counts for Gloas envelopes (EIP-7732) and Fulu data columns (EIP-7594)",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/ReqResp/EnvelopeServing.lean",
+        "title": "EthLib Consensus ReqResp EnvelopeServing at pinned revision",
+        "authors": [
+          "ethereum"
+        ],
+        "relationship": "Defines serveEnvelopesByRoot anchoring half the root; upstream proofs give membership/validity, not the exact count frontier.",
+        "priority_evidence": "Pinned EthLib ffee2219 per pq-evm-blueprints Policy v7 libraries; 150-module closure compiled locally from pinned source."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/ReqResp/ColumnServing.lean",
+        "title": "EthLib Consensus ReqResp ColumnServing at pinned revision",
+        "authors": [
+          "ethereum"
+        ],
+        "relationship": "Defines serveColumnsByRoot anchoring the other half; upstream proofs give membership/nonempty, not the exact count frontier.",
+        "priority_evidence": "Pinned EthLib ffee2219 per pq-evm-blueprints Policy v7 libraries; closure compiled locally from pinned source."
+      }
+    ],
+    "discovery_basis": "Calibration scout 2026-12-30: exact count/fiber shapes with sharp/never conjunctions are the 150-475 credited band; both by-root servers are zero-hit pinned top-level entry points whose answer length with multiplicity was uncharacterized."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-reqresp-byroot-serve-count-exact-frontier.json",
+    "reproduce": "Lean 4.36.0; pinned EthLib.Consensus.ReqResp.EnvelopeServing + ColumnServing (EthLib@ffee2219, LeanVM@9e2be15f Spec closure) 150-module closure built from pinned source on LEAN_PATH; assembled bundle form (import Init, bundle imports, hashed namespace, source) with lean --threads=1 --trust=0 exits 0 in about 1.4s; axioms propext, Classical.choice, Quot.sound; no sorry/native_decide/bv_decide; source has no import lines, no custom definitions or wrapper structs; two root conjuncts, statement a few KB, far below 32768 B canonical limit."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC6041FE09842361cA35dA0031820BD257DFBDe7C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Statement and Lean proof prepared by a Muse agent: refreshed bricks/open/closed collision checks, identified both zero-hit by-root servers, proved exact answer-length counts with multiplicity and sharp full/zero boundaries for envelopes and column sidecars, verified against pinned EthLib@ffee2219."
+  },
+  "limitations": "Counts are over the explicit held lists and requests as modeled; no claim about by-range serving, response validity checks, retention rules, or network behavior. Duplicate requested roots/pairs are counted with multiplicity exactly as the pinned servers serve them; whether a peer should deduplicate requests is out of scope."
+}
