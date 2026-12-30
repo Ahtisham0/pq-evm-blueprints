@@ -1,0 +1,97 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "On the day of the Gloas upgrade the chain does not stop: the proposer on duty can always build the first Gloas block, and nodes accept it",
+  "claim": "Over pinned EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb, EthLibFirstGloasBlock.result proves the following. Take a mainnet store that the handlers build at Fulu with real signature checks from an anchor on a run from genesis, with its clock at Gloas or later, within 6500 epochs of the first epoch, and with no Gloas block yet. Let the node have a head under the rules of Gloas. Then the state of the head goes through the empty slots and the upgrade to a Gloas state at the current slot, and that state names a proposer that is in the registry. If the proposer is not slashed, the honest block of the library for that state, with no attestation in it and with a valid reveal, builds on the head and passes the whole block step: parent payload, header, withdrawals, bid, reveal, deposit vote, operations and sync aggregate. Signed with the root of the state after it, it passes every check that the store makes on a new block (validateOnBlock), which runs the slots and the upgrade again from the Fulu state of its parent. The block carries no request of the payload of its parent, a block from before the upgrade.",
+  "novelty": "EthLib proves that an honest block passes for one state of the fork of the block, with the success of the withdrawals, the room for the deposit vote and the committee keys as conditions on that state. SOUNDNESS.md says at line 13879 that the store never upgrades a state and at line 14022 that a store at the Gloas transition is out of reach. So nothing says that the state a real node has at that moment, a Fulu state carried over the upgrade, meets the conditions. The theorem proves that it does. It shows what the last Fulu slots and the upgrade hand over: the header with its root filled, so the first block names the Fulu head as its parent; the index of the next withdrawal; a partial withdrawal queue within its limit; and new builders that number at most the old pending deposits. With the facts on builder payments, which the upgrade starts and each empty slot keeps, this makes the first withdrawal step pass. It then shows that the store accepts a Gloas block on a Fulu parent, which has no bid and so asks for no payload. The execution step is proved and not assumed.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6541",
+      "relationship": "Open, by the same author: the same promise at Fulu, for a store, a head and a block of one fork, with no upgrade between. That the payload passes the payload step is a premise there. Here the parent is of Fulu and the block of Gloas, and the bid, the parent payload and the withdrawals of the new fork are proved to pass."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6485",
+      "relationship": "Open, by the same author: at Gloas a node always adds a block that is already valid, with its votes. All blocks of its store are of Gloas, and the validity is the premise. Here the validity of the first Gloas block is the result."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6174",
+      "relationship": "Merged, by the same author: before Gloas the empty slots, the head and the vote data succeed on a mainnet store. It stops before the next fork and builds no block."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6214",
+      "relationship": "Merged: the withdrawal step succeeds after any accepted parent requests on runs from genesis. It is one step of the block, with the success of the header as a premise, and it has no store, no proposer and no head."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5204",
+      "relationship": "Merged: along runs from genesis the partial withdrawal queue is within its limit and the withdrawal index is bounded. It is about the conditions of the withdrawal step only. Here that queue is bounded at the upgrade itself, and the step is one part of a whole block on a real store."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/471",
+      "relationship": "Merged: from PQ, the honest block passes with a full parent payload that carries requests. It is at another fork, for one state, with the conditions on that state as premises, and no upgrade is crossed."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6565",
+      "relationship": "Open: slot steps from Fulu to Heze succeed along a chain, with results on finality. It has no fork choice store and no proposer that builds a block on the head, and it does not run the checks of a node on a block over the upgrade."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/HonestBlockInput.lean",
+      "relationship": "Defines the honest block and proves that it passes, at one fork, from conditions on the state: ready withdrawals, room for the deposit vote, committee keys and the sync reward. Here all of these are proved for the state after the upgrade."
+    }
+  ],
+  "research_direction": "Continuity at an upgrade: the first block of the new fork can always be built on the last block of the old one",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "priority_evidence": "Searched the open, merged and closed track pull requests on 2026-12-28, up to 6587, for first Gloas block, upgrade day, Gloas transition, honest block, proposer on duty, withdrawals ready, validateOnBlock, stateTransitionAcross and upgradeToGloas; the nearest are listed in the prior art.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md",
+        "title": "EthLib, soundness notes",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Lines 12090 and 12226 say that the store never upgrades a state and that a store at the Gloas transition is out of reach; lines 10242 to 10250 list the conditions under which the withdrawals of an honest block pass."
+      },
+      {
+        "priority_evidence": "Searched the open, merged and closed track pull requests on 2026-12-28, up to 6587, for first Gloas block, upgrade day, Gloas transition, honest block, proposer on duty, withdrawals ready, validateOnBlock, stateTransitionAcross and upgradeToGloas; the nearest are listed in the prior art.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Transition/Upgrade.lean",
+        "title": "EthLib, the upgrades of the state",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Defines upgradeToGloas, which carries the header, the queues and the withdrawal index over and makes the first builders from pending deposits."
+      },
+      {
+        "priority_evidence": "Searched the open, merged and closed track pull requests on 2026-12-28, up to 6587, for first Gloas block, upgrade day, Gloas transition, honest block, proposer on duty, withdrawals ready, validateOnBlock, stateTransitionAcross and upgradeToGloas; the nearest are listed in the prior art.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/ForkChoice/Handlers.lean",
+        "title": "EthLib, the handlers of the store",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Defines validateOnBlock, whose state transition runs the slots and the upgrades from the state of the parent to the new block."
+      },
+      {
+        "priority_evidence": "Searched the open, merged and closed track pull requests on 2026-12-28, up to 6587, for first Gloas block, upgrade day, Gloas transition, honest block, proposer on duty, withdrawals ready, validateOnBlock, stateTransitionAcross and upgradeToGloas; the nearest are listed in the prior art.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Transition/ForkBoundary.lean",
+        "title": "EthLib, slots and blocks across upgrades",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Defines processSlotsAcross and stateTransitionAcross, which the theorem shows to succeed for the first Gloas block."
+      }
+    ],
+    "discovery_basis": "Searched the open, merged and closed track pull requests on 2026-12-28, up to 6587, for first Gloas block, upgrade day, Gloas transition, honest block, proposer on duty, withdrawals ready, validateOnBlock, stateTransitionAcross and upgradeToGloas; the nearest are listed in the prior art."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-upgrade-day-the-first-gloas-block-can-always-be-built.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-upgrade-day-the-first-gloas-block-can-always-be-built.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC5Dcc18f5b320CBc9873c01Ba3df2876690D002C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Submitted by JspIIV; compiled with Lean 4.36.0, axioms checked."
+  },
+  "limitations": "It is a theorem on the EthLib model and says nothing on client programs. It covers the upgrade from Fulu to Gloas on the mainnet preset and configuration, for the first Gloas block on a Fulu head, at the current slot. That the node has a head with a viable block, and that its finalized checkpoint is not the one of genesis, are premises. The block is the plain one of the library: the proposer builds its own payload, with no attestation, slashing, exit or sync vote. Its lists are within their limits, and its RANDAO reveal and its signature are valid as premises, since the correctness of the BLS scheme is a separate theorem. The last part is validateOnBlock, the checks and the state transition; what the handler records after them (boost, committee votes, checkpoints) is not in the statement, and whether the payload is later revealed is not covered either. The root of the state after the block exists when its lists are within their limits. The facts of the chain at the anchor state, the limits and the allowance of the blocks, the nonzero state roots of the held blocks, the count of deposit votes at the anchor, the signers within the active balance, the end of the random draws and the list limits are hypotheses, as in the totality theorems of the library. The withdrawal index of the head state must leave room for one payload below 2^64. The horizon is 6500 epochs from the first epoch of the chain. The block is taken to carry no execution request of the parent payload. The honest block of EthLib states this only of a block that skips the parent payload, so it is a premise here."
+}
