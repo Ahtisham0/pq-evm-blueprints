@@ -1,0 +1,58 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Mainnet spotlight: Keccak1yCompact bytecode equals n-fold FIPS 202 Keccak-f[1600] with exact 354 + 21,432*n gas threshold and 128-byte guard preservation",
+  "claim": "Over pinned EthLib@ffee2219818fbdc0d74e95989ac0fa97f3c796eb, Keccak1yCompact.result verifies the exact 4,563-byte runtime bytecode of units/Keccak1yCompact.hex (SHA-256 4416efbdde1ddfe30b9d15e08a7110cab2957d5c5769dc84c48e3da0dd88414e) in nconsigny/evm-pq-verifiers@1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff, which wraps the mainnet deferred-iota Keccak-f[1600] permutation subroutine %Keccak1RoutineCompact live in MLDSA65 (0x999f5435c4d9f9c09208520fdfe51a60654ac5da). For every fork >= Shapella, arbitrary TransactionState, Substate, returnData, MessageRunner, arbitrary 25-lane FIPS 202 state A stored zero-extended in calldata[0..800), and iteration count n = (loadWord message.calldata 800 32).toNat with 1 <= n, executing EthLib.Execution.Evm.runFrame from pc 0 with empty stack and empty memory satisfies a sharp gas dichotomy at cost = 354 + 21432 * n: (1) Sufficiency (cost <= gas): runFrame halts cleanly with Except.ok s, s.running = false, s.error = none, exact remaining gas s.gas = gas - cost, unchanged s.state = state and s.substate = substate, 1,024-byte return output (s.output.size = 1024), every output lane i < 25 at loadWord s.output (152 + 32 * i) 32 equal to the zero-extended 64-bit lane i of Nat.repeat EthLib.Cryptography.Hash.Keccak.keccakF n A, and byte-for-byte preservation of both 64-byte guard regions flanking the working buffer (s.output[0..64) = calldata[832..896) and s.output[960..1024) = calldata[1792..1856)); (2) Sharp Necessity (gas < cost): every s with runFrame ... = Except.ok s halts with s.error != none.",
+  "novelty": "First kernel-verified functional equivalence and exact gas dichotomy proof for the 4,563-byte mainnet deferred-iota Keccak-f[1600] EVM permutation unit (units/Keccak1yCompact.hex / %Keccak1RoutineCompact). The assembly implements a heavily optimized 4-lanes-per-256-bit-word packed layout with an evolving per-round bit-rotation frame (d_r = (10 + 58 * r) mod 64, returning to 0 at round 23 via 10 + 58 * 23 = 1344 = 0 mod 64), negated-chi representation, pre-pushed masked round constants on the EVM stack, unaligned MSTORE/MLOAD lane transposition via bit-shifted 64-bit slices, and a 22-iteration main loop. We verify the exact bytecode bytes directly in EthLib.Execution.Evm via two verified symbolic EVM interpreters (a 64-bit linear bit-slice engine for theta/rho/pi/iota across the entry, first-diagonal, and loop-diagonal blocks, and a chi/negated-chi engine for the entry-chi, mid-chi, and final-chi blocks), prove exact equivariance of theta, rho, pi, chi, and iota under uniform lane rotation, prove 128-byte guard-region non-interference across all unaligned 32-byte memory writes, compose all 24 rounds with the n-iteration wrapper loop, and derive the sharp gas necessity bound via EthLib.Execution.Evm.Logic.SpecG.halted.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6914",
+      "relationship": "Establishes the nconsigny/evm-pq-verifiers@1329b29 mainnet verification spotlight and unit bytecode targets. This contribution proves full functional equivalence to FIPS 202 Keccak-f[1600], exact gas sufficiency/necessity, and memory guard preservation for units/Keccak1yCompact.hex."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6937",
+      "relationship": "Verifies units/P521HRecode.hex (569 bytes) against a signed-digit recurrence. This contribution verifies the 4,563-byte units/Keccak1yCompact.hex permutation used inside mainnet MLDSA65 against EthLib.Cryptography.Hash.Keccak.keccakF with both tight gas sufficiency and out-of-gas necessity."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6932",
+      "relationship": "Verifies units/FNDSA512Answer.hex norm acceptance. This contribution targets the Keccak-f[1600] sponge permutation core rather than FN-DSA norm checks."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6925",
+      "relationship": "Addresses MLDSA65 entry/malformed-input checks. This contribution verifies the complete 24-round %Keccak1RoutineCompact permutation subroutine wrapped in units/Keccak1yCompact.hex for arbitrary 1,600-bit states and arbitrary iteration counts n >= 1."
+    },
+    {
+      "reference": "NIST FIPS 202 (SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions, Section 3.3 Keccak-p[1600, 24]) and EthLib@ffee2219 EthLib/Cryptography/Hash/Keccak.lean",
+      "relationship": "Provides the normative specification of Keccak-f[1600] (`EthLib.Cryptography.Hash.Keccak.keccakF`) against which the assembled EVM runtime bytecode is proved equivalent."
+    }
+  ],
+  "research_direction": "IV-H Mainnet Spotlight: verify units/Keccak1yCompact.hex equivalence to FIPS 202 Keccak-f[1600] and tight gas in EthLib EVM",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "title": "Keccak1yCompact.hex standalone unit bytecode",
+        "authors": [
+          "nconsigny/evm-pq-verifiers contributors"
+        ],
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/units/Keccak1yCompact.hex",
+        "relationship": "The 4,563-byte code literal in Keccak1yCompact.result matches units/Keccak1yCompact.hex byte-for-byte (SHA-256 4416efbdde1ddfe30b9d15e08a7110cab2957d5c5769dc84c48e3da0dd88414e).",
+        "priority_evidence": "Checked open, merged, and closed PRs on MuncleUscles/pq-evm-blueprints through #6940 for Keccak1yCompact, Keccak1RoutineCompact, and Keccak-f[1600] bytecode proofs; no prior formal proof of this unit was found."
+      }
+    ],
+    "discovery_basis": "Formal EVM bytecode verification of units/Keccak1yCompact.hex (nconsigny/evm-pq-verifiers@1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff) over EthLib@ffee2219818fbdc0d74e95989ac0fa97f3c796eb using EthLib.Execution.Evm.Logic.{Rules,Stack,Copy,NatCode,LessGas,Region,Symbolic,GasMonoCode}."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/keccak1y-compact-fips202-equiv.json",
+    "reproduce": "pnp preflight PR_NUMBER --wait (Lean 4.36.0, Policy v7, ethlibLint: true, 6 independent kernels: leanchecker, leanchecker-paranoid, lean4lean, nanoda_bin, con-leche, con-ron). Theorem Keccak1yCompact.result over EthLib@ffee2219818fbdc0d74e95989ac0fa97f3c796eb; bundle 254,040 B (source 249,895 B); candidate.ndjson 112,479,581 B; formal_statement 19,180 B (0 self-defs, baseline-only); IntakeProbe 0/1 fallen; statement_hash 105657902a92f15012691c93b14e6a98ad9d4edbd2988ce646ae6d9a97e8a8da; bundle_hash 2d2fdf2f1ec428ce7935a30e0c62a1368e65f70865586287e061b3a81eb9559c; axioms propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Formalized the verified linear bit-slice and negated-chi symbolic EVM engines, rotation-equivariance lemmas for theta/rho/pi/chi/iota, 128-byte memory guard non-interference, 24-round loop composition, n-iteration wrapper, sharp gas necessity bound, and full Policy v7 / 6-kernel verification for units/Keccak1yCompact.hex."
+  },
+  "limitations": "Assumes fork >= Shapella (the bytecode executes PUSH0 0x5f at offsets 13, 45, and 1590), n = (loadWord message.calldata 800 32).toNat >= 1 (the wrapper's post-tested loop decrements n before JUMPI, so n = 0 wraps modulo 2^256), and zero-extended 64-bit lanes in calldata[0..800). The unit bytecode wraps %Keccak1RoutineCompact with fixed scratchpad offsets [0x200..0x600); proving full MLDSA65 signature verification requires additionally composing this permutation with SHAKE absorption/squeezing and the lattice arithmetic stages."
+}
