@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Independent child replies characterize EthLib message contracts for every lawful gas meter",
+  "claim": "For every fork, lawful gas meter, callee relation and pair of frame predicates, SpecUnder holds exactly when the following local test passes at every bound. Start within the bound in a frame satisfying the precondition. Take any finite prefix of StepBy steps, choosing an admissible runner independently at each step. For every admissible runner with no successor at the endpoint, the frame must be stopped with the postcondition or that runner must abort there in the sense of AbortsBy.",
+  "novelty": "SpecUnder fixes one runner for the whole run. Ordinarily a local choice can contradict an earlier reply to the same request. Here a successful resumption proves the caller has stack space. At any later occurrence of that caller and message, a hypothetical clean child with the earlier gas meter could resume with at least the earlier resumed measure. This contradicts strict descent. The proof assembles one consistent runner backwards, preserving the chosen endpoint behavior. Thus a failing local check really refutes the native contract.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6669",
+      "relationship": "Confinement under a fixed runner. Here each step can use a different runner and even the terminal check can choose afresh."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4838",
+      "relationship": "Compares runs with different gas. Here the issue is consistency of independent choices at child requests with one fixed bound."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3187",
+      "relationship": "Characterizes payment before a call. Here gas returned on resumption rules out repeated requests even across different continuations."
+    }
+  ],
+  "research_direction": "Completeness of local checks for EthLib EVM execution with calls and creations",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6669",
+        "authors": [
+          "helvb"
+        ],
+        "title": "Characterize every reachable EVM child request from an EthLib SpecOn contract",
+        "relationship": "Confinement under a fixed runner. Here each step can use a different runner and even the terminal check can choose afresh.",
+        "priority_evidence": "Public Blueprints PR 6669 available before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4838",
+        "authors": [
+          "playfaculty"
+        ],
+        "title": "Gas monotonicity and stuck-state exclusion for EIP-8037 and EIP-8141 meters",
+        "relationship": "Compares runs with different gas. Here the issue is consistency of independent choices at child requests with one fixed bound.",
+        "priority_evidence": "Public Blueprints PR 4838 available before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3187",
+        "authors": [
+          "bearbaba"
+        ],
+        "title": "Glamsterdam payCall exact",
+        "relationship": "Characterizes payment before a call. Here gas returned on resumption rules out repeated requests even across different continuations.",
+        "priority_evidence": "Public Blueprints PR 3187 available before this submission."
+      }
+    ],
+    "discovery_basis": "EthLib SOUNDNESS.md lines 2725 and 2780 to 2785, Logic.Message and Call.StepRules at e01e5968. Compared runner confinement, gas simulation and payment proofs. Derived a separate realization argument."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/evm-independent-child-replies.json",
+    "reproduce": "Verify EthLib.Execution.Evm.Logic.specUnder_iff_independent with Blueprints Policy v7 at EthLib ffee2219."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xAbfc1b8Bd5dd1a9C3383cf60c9388f35558B9BAD",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Al Amin scoped this work. Codex developed the mathematical argument and Lean formalization.",
+    "agent": {
+      "harness": "Codex",
+      "workflow": "Pinned native Lean development with local kernel export and intake checks"
+    }
+  },
+  "limitations": "Each step must have an admissible runner for the same callee relation and bound. The test allows runner aborts. It gives no uniform runner for multiple different paths, no algorithmic complexity bound and no gas monotonicity claim."
+}
