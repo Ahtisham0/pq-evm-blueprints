@@ -1,0 +1,79 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Each PQ migration loss costs a distinct extra EIP-8483 queue record",
+  "claim": "For any Preset with 1024 <= preset.MAX_VALIDATOR_PQ_REGISTRATION_REQUESTS_PER_PAYLOAD.toNat, Hegota BlockEnvironment, BlockState, and ExecutionRequests preset .hegota lists: if VALIDATOR_PQ_REGISTRATION_REQUEST_PREDEPLOY_ADDRESS holds VALIDATOR_CODE with head <= tail in slots 2 and 3 (read = SystemContract.storageOf (TransactionState.ofBlock block) addr, n = min ((read 3).toNat - (read 2).toNat) 1024), systemCall env block addr .empty returns .ok out with out.error = none and setRequestList lists 5 out.returnData = .ok requests. With rows = (requests.validatorPqRegistrations (Nat.le_refl _)).data, whenever processParentPqRegistrations state requests = .ok closed and upgradeToPq config pre = .ok post, fix any cohort and plan with injective key (plan i) on cohort. Assume each i in cohort has plan i in rows, consolidationTarget (plan i).pqData = none, first match some i.toNat, unexited execution credentials matching (plan i).sourceAddress in state, no other key occupant in state, and no legacy match in pre. For lost = cohort members active at pre and inactive at post at getCurrentEpoch pre whose closed rows remain in pre, lost.card + cohort.card <= n, and an injection charge on lost maps each i in lost to charge i < n with rows[charge i]? = some q distinct from plan j for every j in cohort whose SszType.serialize q.pqData equals .ok ((wordBytes (read (s + 2))).extract 16 32 ++ wordBytes (read (s + 3)) ++ wordBytes (read (s + 4))) for s = 4 + 5 * (read 2 + BitVec.ofNat 256 (charge i)), and for some index o with rows[o]? = some (plan i), either charge i < o with key q = key (plan i) and first q = some j for some j != i.toNat, or o < charge i with first q = some i.toNat and q consolidating or naming a pre legacy key.",
+  "novelty": "Prior work covers queue decoding, fold provenance, Hall permutation coverage without consolidations, and fork-boundary drops separately. None links the Hegota type-5 system call in FIFO order to an injection from losses into ordered extra EL records for any compliant preset. Splitting the fold at offer index o: before o only a non-consolidating request for j != i can claim key (plan i).pqData (consolidation writes 80 zero bytes, whereas consolidationTarget = none forces a nonzero 32-byte prefix), and after o an owner keeps a non-legacy self-row unless a later request for i consolidates or writes a pre legacy key. Row persistence and upgradeToPq_isActiveAt yield a distinct index charge i < o or o < charge i per loss.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/307bfe4958d4399eb04fc7f9eb89936703d07d04/research/submissions/eip8483-validator-migration-hall-criterion.json#L5-L7",
+      "relationship": "Decides permutation coverage without consolidations. Here FIFO order is fixed and consolidations are allowed."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/f084f296dc996425c8b8dfa9a9988662b0a50bfe/research/submissions/eip8483-registration-system-calls-return-the-queued-requests.json#L5-L7",
+      "relationship": "Links predeploy calls to setRequestList, without consensus writes or PQ upgrade losses."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/85fe83e6e3ff4c1d55713e58d00c96ae3f89e08e/research/submissions/eip8483-occupied-key-handoff.json#L5-L7",
+      "relationship": "Covers two requests swapping an occupied key, not multi-loss bounds over 1,024 mixed records."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/86a2deff582241ad599f0f5af32075e203f39cc7/research/submissions/eip8483-registration-fold-provenance.json#L7-L8",
+      "relationship": "Proves fold provenance for processParentPqRegistrations without upgradeToPq bounds or FIFO injection."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/052433f06274a09c2fb263952d9355cf1c306423/research/submissions/pq-boundary-registrations-discarded.json#L5-L7",
+      "relationship": "Covers last-Heze discard at the fork boundary, whereas this theorem counts losses among cohort members whose post-processing rows persist to the upgrade."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/09b50269cfdcf253b8995056271066ff16bfdb1c/research/submissions/ethlib-pq-migrated-keys-trace-to-authorized-heze-requests.json#L1-L20",
+      "relationship": "Traces migrated keys to Heze requests, whereas this theorem counts losses among cohort members whose post-processing rows persist to the upgrade."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Engine/Proofs/PqRegistrationRequests.lean#L377-L423",
+      "relationship": "Proves validatorPqRegistration_systemCall for type-5 dequeue and SSZ decoding."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/UpgradePq.lean#L439-L444",
+      "relationship": "Proves upgradeToPq_isActiveAt for post-fork activity from getValidatorPqRegistrations."
+    }
+  ],
+  "research_direction": "EthLib Hegota-to-PQ migration: bounding validator losses by extra EIP-8483 FIFO queue records",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EIPs/blob/f34250ba80bf6779e66a9784fde3b0782b5b5b31/EIPS/eip-8483.md",
+        "title": "EIP-8483",
+        "authors": [
+          "EIP-8483 authors"
+        ],
+        "relationship": "Specifies predeploy dequeue, type-5 decoding, key uniqueness, and consolidations.",
+        "priority_evidence": "Cited by EthLib at ffee2219."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/tree/ffee2219818fbdc0d74e95989ac0fa97f3c796eb",
+        "title": "ethereum/EthLib@ffee2219",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Pinned formalization of system call, SSZ decoding, fold, and PQ upgrade.",
+        "priority_evidence": "Pinned Policy v7 EthLib commit."
+      }
+    ],
+    "discovery_basis": "Audited EthLib EIP-8483 proofs against merged and open registration lemmas, finding no FIFO bound injecting migration losses into ordered competing queue records."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/eip8483-fifo-migration-loss-injection.json",
+    "reproduce": "Run pnp check research/submissions/eip8483-fifo-migration-loss-injection.json --lean under Policy v7 at EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb. Sole theorem is result."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "contributions": "Developed FIFO fold invariants, loss-to-record injection, storage byte provenance, and Lean 4 proof with AI assistance.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "Applies to any preset with >= 1,024 validator PQ registration requests per payload, Hegota registration, and upgradeToPq, assuming VALIDATOR_CODE with head <= tail. Cohort offers must be authorized, distinct on 40-byte pqKey, non-consolidating, unheld by other owners in state, and non-legacy in pre. Counts only active cohort members whose post-processing rows persist to pre by index (not stake or VRF roots), and witnesses ordered conflicts without asserting each charged record wrote state."
+}
