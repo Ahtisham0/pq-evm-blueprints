@@ -1,0 +1,50 @@
+{
+  "attribution": {
+    "contributions": "Proved the exact success frontier of EthLib priceKeyWords, the EIP-8141 set-key word-pricing sequence: on success every word slot is recorded in order, entry gas left equals final gas left plus the sum of pinned sstoreCost over the words at entry state and entry warm set, and a nonempty list starts only above CALL_STIPEND. Root statement names no self-defined definitions and contains no let/match.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0x33455e66A9072A680c89c99fd6B466dCA124120e"
+  },
+  "claim": "ethlib_setkey_price_sequence_frontier. For any fork, entry state, sender, frame index, warm set, entry payment and word list, when EthLib priceKeyWords (the EIP-8141 set-key word pricing sequence consumed by priceSetKey) succeeds with a final payment, every word slot is recorded in order, the entry gas left is exactly the final gas left plus the sum of the pinned sstoreCost of the words priced at entry state (original and current storage at entry, warm or cold by the entry warm set), and a nonempty word list starts only above CALL_STIPEND. Root statement names no self-defined definitions and contains no let/match.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/ethlib-setkey-price-sequence-frontier.json",
+    "kind": "formal",
+    "reproduce": "Run pnp check research/submissions/ethlib-setkey-price-sequence-frontier.json --lean under Policy v7. Select ethlib_setkey_price_sequence_frontier; its three conjuncts under the success hypothesis are the recorded slots equalling the word slots in order, the exact gas identity with the sum of pinned sstoreCost at entry state, and the stipend gate for a nonempty word list."
+  },
+  "kind": "lemma",
+  "limitations": "The result classifies successful pricing by priceKeyWords: recorded slots, exact gas total, and the stipend gate. It does not classify the state-gas pool or refund totals, the indicator charge in priceSetKey, or the key packing in keyWords.",
+  "novelty": "Set-key results on this track and in EthLib Proofs cover storing the key and checking it back, but no result prices the write sequence itself: that priceKeyWords on success records exactly the word slots in order and charges exactly the sum of the pinned SSTORE costs of the words against entry state and the entry warm set, never against intermediate writes, starting only above the EIP-2200 stipend. This is the identity priceSetKey relies on when it turns the bill into the frame gas left and the EIP-7928 recorded reads.",
+  "prior_art": [
+    {
+      "reference": "EthLib SSTORE sentry sequence exact: least gas for a sequence of SSTOREs (credited on this track, PR 4388)",
+      "relationship": "Least-gas sequence for plain SSTOREs; the present result is the EIP-8141 set-key word sequence priceKeyWords, with its stipend-before-read step and entry-state pricing of each key word."
+    },
+    {
+      "reference": "EthLib discv5 cache sequence exact: session and challenge stores hold min(distinct peers, 1024) (credited on this track, PR 6442)",
+      "relationship": "Cache occupancy over arrival sequences; the present result is gas pricing over the set-key word sequence, a different mechanism."
+    },
+    {
+      "reference": "EthLib devp2p capability route exact: both peers negotiate the same ID blocks from 0x10 (credited on this track, PR 6619)",
+      "relationship": "Capability negotiation and message ID routing; the present result is Hegotá frame-transaction account-key pricing."
+    }
+  ],
+  "problem": "pq-evm-blueprints",
+  "provenance": {
+    "discovery_basis": "Searched open and closed PRs on pq-evm-blueprints 2026-12-31 via authenticated GitHub search: priceKeyWords (0 results), keyWords setKey (0), personalMessage (2, ERC-191 closed), multiaddr (11, codec closed). Credited slugs in state.json checked: no set-key pricing slug. Pinned EthLib ffee2219 Execution/Transactions/SetKey.lean and FrameKey.lean fetched via GitHub API: priceKeyWords, payKeyWord, KeyPayment and KeyBill bodies as used here; EthLib Proofs Transactions/SetKey.lean and FrameKey.lean at the pin prove store/check roundtrip and executeSetKey preservation, with no priceKeyWords sequence classification.",
+    "mode": "integration",
+    "sources": [
+      {
+        "authors": [
+          "Ethereum Foundation"
+        ],
+        "priority_evidence": "Normative source for the set-key operation and account key that priceKeyWords prices.",
+        "reference": "https://github.com/ethereum/EIPs/blob/255a0b123e449404e1fa8c732cd14a5afda3ca2b/EIPS/eip-8141.md#set-key-operation",
+        "relationship": "EIP-8141 set-key operation step 5 charges each key word with the same costs and refund as SSTORE; EthLib implements the sequence in priceKeyWords and consumes the bill in priceSetKey.",
+        "title": "EIP-8141: Frame Transactions, set-key operation"
+      }
+    ]
+  },
+  "research_direction": "EthLib Hegotá frame transactions: exact EIP-8141 set-key word pricing sequence",
+  "schema_version": 3,
+  "title": "EthLib set-key price sequence exact: success records every word slot, gas charged is the sum of pinned SSTORE costs at entry state (formal)"
+}
