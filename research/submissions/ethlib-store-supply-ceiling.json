@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib fork-choice checkpoint head-weight and stake ceilings: sharp 97,656/97,657 separation, unconditional Gloas ceiling, and pre-PQ ChainHolds bridge",
+  "claim": "Over pinned EthLib e01e59681bcd8bafc31f57d379922995829e2a2c, StoreSupplyCeiling.result proves four zero-self-definition results over EthLib's honest fork-choice and consensus totality definitions addressing SOUNDNESS.md L6934-L6936 (and L11261). (1) Sharp separation between ActiveStakeAtMost and HeadWeightAtMost: constructs a concrete mainnet Gloas beacon state and fork-choice store with 97,657 exited validators capped at MAX_EFFECTIVE_BALANCE_ELECTRA (2048 ETH) and all marked equivocating, proving 97656 * MAX_EFFECTIVE_BALANCE_ELECTRA <= 2 * 10^17, ActiveStakeAtMost 0, ActiveStakeAtMost (2 * 10^17), and ¬ store.HeadWeightAtMost (2 * 10^17) state, showing ActiveStakeAtMost / CheckpointStakeCeiling cannot imply HeadWeightAtMost / CheckpointHeadWeightCeiling and locating the exact mainnet threshold at 97,656 vs 97,657 validators. (2) Unconditional Gloas CheckpointHeadWeightCeiling and CheckpointStakeCeiling (zero block-content hypotheses): for any honest fork-choice execution anchored at a state reached from deposited genesis (Run + Genesis + CapOrder + .glamsterdam <= fork) with HonestStoreEpochsBounded horizon limit, proves per-validator effective-balance cap preservation across all held block states and cached checkpoint states, forward-reachable cached checkpoint slot bound state.slot <= current (inducting over all seven ForwardReachable handlers including storeTargetCheckpointState), and both CheckpointHeadWeightCeiling cap limit and CheckpointStakeCeiling cap limit whenever (anchorState.validators.data.size + MAX_PENDING_DEPOSITS_PER_EPOCH * (horizon - anchorEpoch)) * MAX_EFFECTIVE_BALANCE_ELECTRA <= cap (attaining the sharp 97,656 mainnet threshold at cap = 2 * 10^17). (3) Checkpoint-run construction before the next fork: for every cached checkpoint state of an honest store within the epoch horizon strictly before nextConsensusFork, proves Nonempty (Run config checks ⟨fork, anchorState⟩ ⟨fork, state⟩) by composing Store.ReachableAt.nonempty_run_of_blockState with run_of_processSlots via the cached checkpoint slot bound. (4) Pre-PQ ChainHolds arbitrary-validator-count ceilings: for any fork < .pq and budget <= cap with ChainConditions, ChainHolds at the anchor state, and bounded branch runs (tail.BlocksBounded limits ∧ tail.spent <= step.allowance ∧ tail.SignersAtEnds) reaching each cached checkpoint state within the horizon, proves both CheckpointHeadWeightCeiling cap limit and CheckpointStakeCeiling cap limit without any registry-size cap on the validator count (covering mainnet budgets such as 2^57 <= 2 * 10^17).",
+  "novelty": "Closes the unproved fork-choice supply ceiling assumptions documented in SOUNDNESS.md@e01e5968 L6934-L6936 (and L11261): HonestHeads.lean currently takes CheckpointHeadWeightCeiling (supply) and CheckpointStakeCeiling (ceiling) as external hypotheses in Execution.honestHeadsExist_or_evidence_of_gated, Execution.honestHeadsExist_or_evidence_of_gloas, and Execution.callRolloverRead_or_evidence, while SOUNDNESS.md L6936 explicitly notes that CheckpointStakeCeiling alone does not imply CheckpointHeadWeightCeiling because exited equivocators still contribute to weak-head weight. First, Part (1) establishes that separation formally with an explicit mainnet Gloas counterexample at the exact sharp boundary (97,656 vs 97,657 validators at 2048 ETH, with zero active stake yet weak-head weight exceeding 2 * 10^17 Gwei). Second, Part (2) proves new store-level invariants missing from EthLib (per-validator effective-balance cap propagation through stateTransition and processSlots across all reachable block and checkpoint states, plus a full 7-handler induction proving cached checkpoint states stay at or before the store's current slot) and combines them with Store.ReachableAt.validators_size_le_of_gloas and Store.headWeightAtMost_of_effectiveBalanceSum_le to derive both CheckpointHeadWeightCeiling and CheckpointStakeCeiling unconditionally from deposited genesis and HonestStoreEpochsBounded without any block-content hypotheses. Third, Parts (3)-(4) bridge EthLib's single-chain totality framework (ChainHolds.of_run in ChainRun.lean) to multi-branch fork-choice checkpoint states by constructing anchor-to-checkpoint Runs and deriving both CheckpointHeadWeightCeiling and CheckpointStakeCeiling for arbitrary validator counts before the PQ fork.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/SOUNDNESS.md",
+      "relationship": "Documents at L6934-L6936 (and L11261) that CheckpointHeadWeightCeiling (supply) and CheckpointStakeCeiling (ceiling) are assumed rather than derived for reachable fork-choice stores, and notes that active-stake bounds do not control exited equivocators counted in weak-head weight."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/ForkChoice/FastConfirmation/HonestHeads.lean",
+      "relationship": "Defines CheckpointHeadWeightCeiling and CheckpointStakeCeiling and assumes them in Execution.honestHeadsExist_or_evidence_of_gated, Execution.honestHeadsExist_or_evidence_of_gloas, and Execution.callRolloverRead_or_evidence without deriving either from reachability or ChainHolds."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/ForkChoice/HeadTotality.lean",
+      "relationship": "Proves Store.headWeightAtMost_of_effectiveBalanceSum_le (reducing HeadWeightAtMost to effectiveBalanceSum <= cap for a single state) but does not prove effectiveBalanceSum ceilings for reachable fork-choice stores or executions."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/Totality/ChainRun.lean",
+      "relationship": "Proves ChainHolds.of_run and RunBounded.effective_le for a single consensus Run, but does not construct Runs to fork-choice cached checkpointStates or derive CheckpointHeadWeightCeiling / CheckpointStakeCeiling."
+    }
+  ],
+  "research_direction": "Discharges fork-choice head-weight and active-stake supply ceiling assumptions in EthLib's fast confirmation and fork-choice totality stack.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "priority_evidence": "Searched open, merged, and closed pq-evm-blueprints PRs on 2026-12-29 for CheckpointHeadWeightCeiling, HeadWeightAtMost, CheckpointStakeCeiling, 6934, 6936, and effectiveBalanceSum. No prior PR proves the active-stake vs weak-head-weight separation witness, the forward-reachable cached checkpoint slot bound, unconditional Gloas CheckpointHeadWeightCeiling/CheckpointStakeCeiling, or the ChainHolds bridge to fork-choice checkpoint ceilings.",
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/SOUNDNESS.md",
+        "title": "EthLib Consensus Soundness Notes (L6934-L6936, L11261)",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Identifies the unproved CheckpointHeadWeightCeiling and CheckpointStakeCeiling assumptions and the exited-equivocator gap between active stake and weak-head weight addressed by StoreSupplyCeiling.result."
+      },
+      {
+        "priority_evidence": "Searched open, merged, and closed pq-evm-blueprints PRs on 2026-12-29 for CheckpointHeadWeightCeiling, HeadWeightAtMost, CheckpointStakeCeiling, 6934, and 6936. No prior PR derives CheckpointHeadWeightCeiling or CheckpointStakeCeiling from HonestStoreEpochsBounded, deposited genesis, or ChainHolds.",
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/ForkChoice/FastConfirmation/HonestHeads.lean",
+        "title": "EthLib Fast Confirmation HonestHeads Proofs",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Defines CheckpointHeadWeightCeiling, CheckpointStakeCeiling, HonestStoreEpochsBounded, and honestForkChoice targeted by StoreSupplyCeiling.result."
+      },
+      {
+        "priority_evidence": "Searched open, merged, and closed pq-evm-blueprints PRs on 2026-12-29 for CheckpointHeadWeightCeiling, HeadWeightAtMost, and ChainHolds.of_run. No prior PR bridges ChainHolds.of_run to multi-branch fork-choice cached checkpointStates.",
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/Totality/ChainRun.lean",
+        "title": "EthLib ChainRun Totality Proofs",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Provides ChainHolds.of_run and RunBounded.effective_le lifted in StoreSupplyCeiling.result to arbitrary-validator-count pre-PQ fork-choice checkpoint ceilings."
+      }
+    ],
+    "discovery_basis": "Audited EthLib@e01e5968 SOUNDNESS.md (L6934-L6936, L11261), HonestHeads.lean, HeadTotality.lean, BlockRuns.lean, and ChainRun.lean and searched open, merged, and closed pq-evm-blueprints PRs on 2026-12-29. Confirmed no prior PR addresses the exited-equivocator separation between ActiveStakeAtMost and HeadWeightAtMost, derives unconditional Gloas CheckpointHeadWeightCeiling / CheckpointStakeCeiling from deposited genesis and HonestStoreEpochsBounded, constructs anchor-to-checkpoint Runs, or bridges ChainHolds to fork-choice checkpoint supply ceilings."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-store-supply-ceiling.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-store-supply-ceiling.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Formalized and verified over pinned EthLib@e01e5968 with Lean 4.36.0, Policy v7 Wave 2 (ethlibLint: true, 17,847 B formal statement, 0 self-defs), IntakeProbe (fallen=0), and all six independent kernels (leanchecker, leanchecker-paranoid, lean4lean, nanoda_bin, con-leche, con-ron)."
+  },
+  "limitations": "Part (2) unconditional Gloas ceilings require the registry growth bound (anchorState.validators.data.size + MAX_PENDING_DEPOSITS_PER_EPOCH * (horizon - anchorEpoch)) * MAX_EFFECTIVE_BALANCE_ELECTRA <= cap (sharp at 97,656 validators on mainnet for cap = 2 * 10^17 Gwei); larger registries require Part (4). Part (4) covers forks strictly before PQ (fork < .pq) and takes bounded branch-run hypotheses (BlocksBounded, spent <= allowance, SignersAtEnds) on the anchor-to-checkpoint Runs guaranteed to exist by Part (3); post-PQ consolidation backlog bounds for fork-choice branches remain open."
+}
