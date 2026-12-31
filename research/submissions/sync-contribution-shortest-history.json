@@ -1,0 +1,52 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "A shortest sync contribution history has one message per distinct set-seat key and preserves every future append",
+  "claim": "ShortSync.shortest over constructSyncCommitteeContribution at e01e5968. Given a valid subcommittee index and any successful construction, let n count distinct syncSubcommitteeKey values at the seats whose aggregation bits are true. Every list producing the same contribution at the same state, committee, root and subcommittee index has length at least n. The original list has a subsequence of exactly n messages yielding the identical Except result for every common appended message list. In particular, the empty suffix gives that same full contribution, not just the same set bits.",
+  "novelty": "The output itself determines the optimum history size, even against alternative inputs not obtained by deleting messages. Attainability is online in the sense of right extension: keep the first matching message for each registry public key, even if later same-key messages carry different signatures. Repeated committee seats do not require repeated inputs. The proof transports the selected keyed subsequence back through actual validator lookups and shows that after any suffix both the ordered signature inputs and the seat bits are identical, or the same error occurs.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/HonestAggregation.lean",
+      "relationship": "constructSyncCommitteeContribution_spec describes output fields and membership at a seat, not shortest preimages or preservation under extension."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1917",
+      "relationship": "Closed construction and failure-order classification, not minimization."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2104",
+      "relationship": "Closed forward result including seat keys, not the suffix-preserving subsequence optimum."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2858",
+      "relationship": "Beacon API export classification, not equivalence of message histories."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5944",
+      "relationship": "Fork guard in a Beacon API endpoint, distinct from the honest aggregator input list."
+    }
+  ],
+  "research_direction": "Consensus sync committee aggregation: minimal histories that preserve the whole constructor under all future appends",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Compared the existential bit test and first-key matching used to build the signature list. The combination suggests counting distinct keys, not validators or set seats, and lets a first-representative reduction survive further input."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/sync-contribution-shortest-history.json",
+    "reproduce": "pnp check research/submissions/sync-contribution-shortest-history.json --lean. BP policy da044c0f, EthLib e01e5968, Lean 4.36.0."
+  },
+  "dependencies": [],
+  "attribution": {
+    "agent": {
+      "model": "gpt-6.3-astra",
+      "harness": "openclaw"
+    },
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "The OpenClaw AI agent developed the theorem, proof and submission text for the contributor of record."
+  },
+  "limitations": "Fixed state and call parameters, initially successful input. The suffix can be arbitrary but must be identical on both sides. No equivalence under prepending, changing state, or changing the committee. No gossip or signature validity claim and no cryptographic assumption. The minimum counts messages rather than bytes or storage for an implementation."
+}
