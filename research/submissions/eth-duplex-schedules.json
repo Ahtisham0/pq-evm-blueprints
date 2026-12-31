@@ -1,0 +1,79 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Two directional schedules bound every mixed EthLib eth session replay after Status",
+  "claim": "Fix an eth session with Status exchanged, the head parameters and any list of sent and received events. Keep order within each direction. If receiving everything first and then sending returns some z, the given interleaving returns some z. If the given interleaving returns some z, sending everything first then receiving returns some z. This preserves the full session, including the pending request list with repeated IDs and all transaction histories.",
+  "novelty": "The new step is joint success transport. Queue preservation under appending later requests is known. Move a Transactions broadcast before a read using monotonicity of peer knowledge in the opposite order. Combine these laws even for PooledTransactions, which both consumes a request and supplies received hashes. This lets a checker compare just the two uniform schedules over any number of synchronized batches with a fixed suffix. Their equal Option result is necessary and sufficient for all within-batch merges to agree, even when the suffix masks a failure. A separate Lean corollary shows that comparing the two final success bits alone decides agreement of the complete Option results across every permitted merge, including after the common suffix.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5591",
+      "relationship": "The batch and removeBeforeAppend proofs already recover the queue for successful mixed runs. The sufficient prefix test is for request and response traffic. Here success itself must move, including broadcasts and announcements."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4624",
+      "relationship": "A single event classification does not transport mixed successful runs between schedules."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5354",
+      "relationship": "Successful lifecycle invariants do not guarantee success under any different ordering."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6218",
+      "relationship": "An accepted response consumes one pending entry. The proof here must retain its identity under reordering and handle unrelated sends."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4668",
+      "relationship": "Mplex recombines separate opener states. In eth, the pending queue and transaction knowledge change across directions. The result is a one-way success transport."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4408",
+      "relationship": "The hash ledger records successful traffic. It does not construct a new successful merge."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Network/Session.lean",
+      "relationship": "receiveEth, sendEth and EthSession.run jointly enforce request matching and the no-resend ledger."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Network/Session.lean",
+      "relationship": "run_no_resend gives necessary freshness. Reordering requires a new successful trace and equality of all fields."
+    }
+  ],
+  "research_direction": "IV-H. Verify implementation scheduling of the execution peer capability in EthLib.Execution.Network.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Network/Session.lean",
+        "title": "Session.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "receiveEth, sendEth and EthSession.run jointly enforce request matching and the no-resend ledger.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Network/Session.lean",
+        "title": "Session.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "run_no_resend gives necessary freshness. Reordering requires a new successful trace and equality of all fields.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      }
+    ],
+    "discovery_basis": "Searched EthLib and Blueprints for EthSession, pending requests, fresh broadcasts, mixed queues, prefix balances and interleavings. Compared the FIFO and single-event proofs and earlier lifecycle attempts. Unindexed revisions and other terminology remain possible."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/eth-duplex-schedules.json",
+    "reproduce": "Run pnp check research/submissions/eth-duplex-schedules.json --lean under Blueprints Policy v7 with the pinned image. The export target is Duplex.extremes."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x51106dc53F1BDcCAc07aFcC62dc6092dcc096Be0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Devin assisted with source comparison, statement design, Lean formalization and local verification. Duplex.extremes and its supporting arguments. Codex independently checked the submitted proof and contributed separate local checks and presentation edits."
+  },
+  "limitations": "Fixed negotiated peer and head after both Status messages. Order within each direction is fixed. The model checks session events, not response contents or wire decoding. A serial failure alone need not transfer in the opposite direction. No causal constraints beyond the directional orders. The exporter that continues on refusals and reports intermediate queue lengths has different observations. Agreement includes two failures. It does not imply that the replay succeeds."
+}
