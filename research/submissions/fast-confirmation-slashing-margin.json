@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Fast-confirmation margins survive batches of attester slashings within both committee budgets",
+  "claim": "Fix any preset, consensus forks f and g, configuration, signature checks, optimistic store, head root, block root, balance source state src with RegistryIndexable, and forward-reachable store s (Store.ForwardReachableWith cfg checks anchor ab s with ab.slot <= anchor.slot). Suppose a finite batch of attester slashings across arbitrary forks succeeds via batch.foldlM (fun st item => st.onAttesterSlashing cfg checks item.2) s = .ok t. Suppose the preset satisfies the lookahead and mix-ring hypotheses (1 <= MIN_SEED_LOOKAHEAD, 1 <= MAX_SEED_LOOKAHEAD, MIN_SEED_LOOKAHEAD + 2 < EPOCHS_PER_HISTORICAL_VECTOR), store s reads current slot now, holds block b at root and parent at b.parentRoot with head descending from root at pending status, has the epoch of now at most one past the epoch of b.slot with no scheduled fork upgrade by the epoch of now, and confirms root under s.isOneConfirmed cfg opt head src (s.tallyVotes f src) root = .ok true, while post-batch store t returns kept under t.isOneConfirmed cfg opt head src (t.tallyVotes f src) root = .ok kept.\n\nLet epoch be computeEpochAtSlot p b.slot, let start be epoch * SLOTS_PER_EPOCH when parent lies in an earlier epoch and b.slot otherwise, let first be parent.slot + 1, and let last be b.slot - 1. Then both committee weights w over [start, now - 1] and z over [first, last], both pairs of equivocation scores (q0, q1) over [start, now - 1] and (r0, r1) over [first, last], both pending attestation scores (v0, v1) for root, and both safety thresholds (h0, h1) succeed. Writing a = floor(w / 100) * beta and d = floor(z / 100) * beta for the configured Byzantine shares and x = (q1 - a)+ - (q0 - a)+ and y = (r1 - d)+ - (r0 - d)+ for the increases in excess equivocation in the two windows (with natural truncated subtraction), the initial margin satisfies h0 < v0, the margin falls by at most x + floor((y + 1) / 2) Gwei (v0 + h1 <= v1 + h0 + x + (y + 1) / 2), and whenever h0 + x + (y + 1) / 2 < v0 the retest returns kept = true.",
+  "novelty": "Recording additional equivocators through attester slashings can reduce counted support and lower the remaining adversarial allowance in computeSafetyThreshold, while the empty-slot discount may move in either direction depending on whether slashed validators voted for the parent or only reduced the gap-window adversarial allowance. Pinned EthLib proofs in Indicators and Sets characterize single-store reads and single-tally bounds, whereas this theorem couples an arbitrary cross-fork Store.onAttesterSlashing fold directly to paired Store.isOneConfirmed retests. The proof preserves non-equivocating supporter votes across the slashing fold, covers prior supporters within the voting window from store forward-reachability without assuming an honest validator set or prior committee membership, pairs both saturated adversarial deductions with the exact floor arithmetic of computeSafetyThreshold, and proves that whenever both final equivocation scores remain within their respective committee budgets these effects together cannot reduce the confirmation margin. The bound holds across skipped slots, epoch boundaries, overlapping windows, and Gloas pending and payload parent nodes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/SOUNDNESS.md#L6018-L6035",
+      "relationship": "Describes single-store fast-confirmation support and boost-minus-discount inequalities and notes that later-store threshold evolution is not yet closed from actual stores."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/SOUNDNESS.md#L6151-L6159",
+      "relationship": "Documents store-local parentVotersOf bounds for the empty-slot support discount and notes that cross-store vote evolution is outside the local lemmas."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/ForkChoice/FastConfirmation/Committees.lean",
+      "relationship": "Supplies ForwardReachableWith.supportersOf_mem_committees_of_near for single-store supporter committee coverage, which this theorem combines with the slashing fold and paired thresholds."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/ForkChoice/FastConfirmation/Indicators.lean",
+      "relationship": "Provides step decompositions for computeAdversarialWeight, getAdversarialWeight, and computeSafetyThreshold for one store, extended here into exact paired floor bounds across two stores."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/ForkChoice/FastConfirmation/Sets.lean",
+      "relationship": "Defines equivocatorsOf and parentVotersOf and relates them to getEquivocationScore and computeEmptySlotSupportDiscount at one store rather than comparing before and after a slashing batch."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/ecc811ced2d9e7bfad037af828826a9b6747a116/research/submissions/lmd-ghost-slashing-pivot-stake.json",
+      "relationship": "Bounds when a single attester slashing changes the LMD-GHOST head in getHead, whereas this result compares fast-confirmation thresholds and margins in isOneConfirmed across a batch fold."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/ecc811ced2d9e7bfad037af828826a9b6747a116/research/submissions/fast-confirmation-stale-head-activation-margin.json",
+      "relationship": "Characterizes TargetCountBounds when a stale head omits newly active validators at one event rather than stability of isOneConfirmed across attester slashings."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/ecc811ced2d9e7bfad037af828826a9b6747a116/research/submissions/fcr-margin-drift-all-forks-tight-electra.json",
+      "relationship": "Bounds stake drift when the beacon state changes across epochs rather than comparing two fork-choice stores on a fixed balance source after attester slashings."
+    }
+  ],
+  "research_direction": "Consensus fork choice: quantitative stability of fast-confirmation margins under accepted attester-slashing batches",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Derived directly from analyzing how Store.onAttesterSlashing interacts with Store.getAttestationScore, Store.computeEmptySlotSupportDiscount, and Store.computeSafetyThreshold in pinned EthLib at e01e59681bcd8bafc31f57d379922995829e2a2c. Checked pinned EthLib fast-confirmation proofs and merged track submissions through ecc811ced2d9e7bfad037af828826a9b6747a116 and found no two-store slashing-batch margin bound for isOneConfirmed. The proof has no research artifact dependencies."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/fast-confirmation-slashing-margin.json",
+    "reproduce": "Run pnp check research/submissions/fast-confirmation-slashing-margin.json --lean with the pinned Policy v7 image ghcr.io/muncleuscles/open-math-full-lean-v7@sha256:25ea569acb06a5aa50d75a95fd838f7f98125c736376414c64d0ecba7d9be406 (Lean 4.36.0, EthLib at e01e59681bcd8bafc31f57d379922995829e2a2c) and inspect theorem result."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Formalized and verified the fast-confirmation slashing-margin theorem and paired threshold arithmetic over pinned EthLib with AI assistance."
+  },
+  "limitations": "This is a fixed-head, fixed-source, fixed-clock stability theorem for batches of attester slashings only. It neither proves that the fork-choice head remains unchanged after slashings nor proves that the retest call returns without an arithmetic or lookup error. It assumes the original store is forward-reachable, the current epoch is at most one past the tested block's epoch with no intervening fork upgrade, and the balance source state is registry-indexable. It does not cover general store updates over time such as new blocks, attestations, or clock advances."
+}
