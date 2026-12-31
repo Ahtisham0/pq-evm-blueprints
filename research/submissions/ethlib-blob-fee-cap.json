@@ -1,0 +1,97 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "How long a blob fee cap based on the observed eth_feeHistory price lasts",
+  "claim": "Query eth_feeHistory for one block at latest in a valid EthLib view from Dencun. Take the observed price p before the forecast. For any later view retaining that head, 2p, max(3,2p) and 2p+1 wei per blob gas cover a Pectra-or-later endpoint up to 5, 6 and 8 transitions away respectively. For a Dencun endpoint the lengths are 3, 4 and 5. Each cap can be clipped to the 256-bit maximum. The later price fits and checkInclusion cannot reject for a low blob fee cap in any state.",
+  "novelty": "Extends the wallet question of #5780 to the blob fee check. Controls all divisions in the integer sum, then rounds once. A valid view supplies the excess bound across forks. Paid blobs or zero usage keep the later price representable. At 97 blobs of excess under BPO2, full parents at execution base fee 1 give prices 2,3,3,3,4,4,4,5 under these fee rules. Doubling falls short at step seven.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5780",
+      "relationship": "Covers transactions without blobs."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6407",
+      "relationship": "Bounds one child by the BPO activation forecast."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6395",
+      "relationship": "Relates cumulative burn to excess."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6446",
+      "relationship": "Studies constant load and base fee at a fixed fork."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4119",
+      "relationship": "Gives the fee for a given excess."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6233",
+      "relationship": "Studies execution gas at full load."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/7541",
+      "relationship": "Proves the BPO forecast comparison in EthLib."
+    }
+  ],
+  "research_direction": "Relate the observed RPC price to the blob fee check on later canonical blocks.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Fees/BlobBaseFeeBound.lean",
+        "title": "Blob fee loop length",
+        "relationship": "Bounds the number of terms in the actual integer loop.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib ffee2219."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Fees/BlobBaseFee.lean",
+        "title": "Integer fee and excess",
+        "relationship": "Supplies monotonicity, overflow thresholds and the one-step bound.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib ffee2219."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/BlobBaseFeeChain.lean",
+        "title": "Payment bound",
+        "relationship": "The balance of a sender bounds the price of a paid blob.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib ffee2219."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5780",
+        "title": "Wallet cap for execution gas",
+        "authors": [
+          "JspIIV"
+        ],
+        "priority_evidence": "Blueprints #5780, merged 26 Dec 2026.",
+        "relationship": "Explicitly leaves blob transactions open."
+      }
+    ],
+    "discovery_basis": "Checked the pinned fee loop, view, history and inclusion proofs, EthLib master and Blueprints work on wallet caps, blob prices, forecasts and excess trajectories."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-blob-fee-cap.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-blob-fee-cap.json --lean in the pinned Blueprints environment. Inspect EthLib.Execution.Rpc.ChainView.Valid.blobFeeCap and its helper proofs in the artifact."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "Codex developed the integer estimates and RPC proof for evgk and checked both EthLib revisions."
+  },
+  "limitations": "The observed price must fit a word. Both views use default schedules. The second must retain the observed recent block after its lowest block. Apply the rule per endpoint across upgrades. No guarantee after a reorganization that drops the block, for other admission checks or for selection. The example tests fee rules only."
+}
