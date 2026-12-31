@@ -1,0 +1,77 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "The SLH-DSA verifier returns one when the final nine-level path reaches the public root",
+  "claim": "Over pinned EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb, EthLibXmssRoot.result proves the following. For every leaf below 512, the final XMSS stage compresses the WOTS endpoint block and computes the nine successive SHA-256 parents in the order specified by the leaf bits. If the leading 16 bytes of this independently computed digest match the public root at calldata offset 16, the actual EVM frame reaches RETURN at PC 16508 with that entire digest in return data. Running the frame finishes without error and returns the 32-byte word one.",
+  "novelty": "Connects the final WOTS compression to the verifier return across ten STATICCALL instructions. The proof decodes the packed index into two parent bytes and a left or right placement at each level. It shows why overlapping memory writes preserve the sibling and the next address template, including the different first and last instruction blocks. The statement uses a nine-step fold of EthLib SHA-256 over original memory, independent of the intermediate EVM frames.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6914",
+      "relationship": "Defines the pinned runtime verification task for the mainnet programs."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6989",
+      "relationship": "Covers the entry digest and FORS indices through PC 240. This proof begins at PC 16164 and covers the final XMSS layer through the actual success return."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6942",
+      "relationship": "Proves early rejection for value or truncated calls. The final-layer hashing and acceptance result concerns a distinct path."
+    }
+  ],
+  "research_direction": "Connect the final XMSS authentication path in the pinned SLHDSA128s runtime to the externally visible success result.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "priority_evidence": "Gate through #6991, 6596 PRs. Searched SLHDSA128s, SLH-DSA hypertree, root, authentication, 0x404425e1, 0x4074 and SLHDSA WOTS. No matching final layer result found. Python compared all ten hash inputs and the returned word at all 512 leaf positions.",
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/tree/1329b29e/src/slhdsa/geas",
+        "title": "SLHDSA128s.hex",
+        "authors": [
+          "nconsigny/evm-pq-verifiers contributors"
+        ],
+        "relationship": "Both literals match bytes 16164 through 16508 of the 16517-byte runtime. The full decoded SHA-256 is dc9592ebb1bc6a267ee04ed46b363362a6f64dc90ee1595a9085a6bfe392e6e4."
+      },
+      {
+        "priority_evidence": "Gate through #6991, 6596 PRs. Searched SLHDSA128s, SLH-DSA hypertree, root, authentication, 0x404425e1, 0x4074 and SLHDSA WOTS. No matching final layer result found. Python compared all ten hash inputs and the returned word at all 512 leaf positions.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Logic/Call.lean",
+        "title": "Call rules for EVM frames",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "staticcallWith connects the child frame, memory and gas to the parent state."
+      },
+      {
+        "priority_evidence": "Gate through #6991, 6596 PRs. Searched SLHDSA128s, SLH-DSA hypertree, root, authentication, 0x404425e1, 0x4074 and SLHDSA WOTS. No matching final layer result found. Python compared all ten hash inputs and the returned word at all 512 leaf positions.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Logic/Message.lean",
+        "title": "Message rules for EVM frames",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "SpecUnder and Meets support the single-call assumption and frame execution."
+      },
+      {
+        "priority_evidence": "Gate through #6991, 6596 PRs. Searched SLHDSA128s, SLH-DSA hypertree, root, authentication, 0x404425e1, 0x4074 and SLHDSA WOTS. No matching final layer result found. Python compared all ten hash inputs and the returned word at all 512 leaf positions.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Cryptography/Hash/Sha256.lean",
+        "title": "EthLib SHA-256",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The independent root fold and single-call contract use the EthLib SHA-256 function."
+      }
+    ],
+    "discovery_basis": "Gate through #6991, 6596 PRs. Searched SLHDSA128s, SLH-DSA hypertree, root, authentication, 0x404425e1, 0x4074 and SLHDSA WOTS. No matching final layer result found. Python compared all ten hash inputs and the returned word at all 512 leaf positions."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/slh-dsa-final-xmss-layer-from-wots-endpoints-to-return.json",
+    "reproduce": "Run pnp check research/submissions/slh-dsa-final-xmss-layer-from-wots-endpoints-to-return.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC5Dcc18f5b320CBc9873c01Ba3df2876690D002C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Submitted by JspIIV; compiled with Lean 4.36.0, axioms checked."
+  },
+  "limitations": "The pinned README lists SLHDSA128s on mainnet at 0x404425e154b6e2ad9502a1bb03df2e27d12313de. No live chain was queried. Assumes Dencun, the pinned 345 bytes at 16164, an opcode boundary there, and the specified At frame with the packed leaf, final cursor 7888, constants 16 and 2, prior success flag 1 and at most 990 tail words. Memory must be aligned and at least 2144 bytes. Gas is at least 200000 and below 2^256 with an admissible bound. The environment is non-pure and allows a child. Address 2 resolves to empty code. The runner returns a frame on every call. Static calls there with empty code, matching lookup, at most 646 input bytes and at least 200 gas must preserve the lookup after incorporation, cost at most 200 gas and return the 32-byte EthLib SHA-256 result without error. This positive theorem assumes a match of the independently folded root and the public root. It leaves earlier layers, preparation of the templates and endpoints, the precompile implementation and the mismatch path open."
+}
