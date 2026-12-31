@@ -1,0 +1,84 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib eth/70 Receipts across request IDs: a fitting reply cannot finish the cut block with a no-shorter encoded ID",
+  "claim": "From eth/70, fix the store, requested block hashes and first index. Suppose an accepted nonempty answer under ID i has its incomplete flag set. Take a second accepted nonempty answer under ID j whose actual message passes the 10 MiB bound before compression. Both identifiers encode successfully and the RLP encoding of j is at least as long as that of i. Then the second answer's lists before its last form a prefix of the first answer's lists before its last. If there are equally many lists, the second flag must be set too. The first answer need not itself fit.",
+  "novelty": "The server compares a hypothetical completed answer with the limit. The receiver sees different bytes, possibly a different flag and a different request ID. Prove that any second packet finishing that block would encode the first completed cover within the limit, including both nested RLP list headers and the single-byte flag change. Encoding failure of the completed cover is included. This lets a receiver reconcile overlapping replies. Under the same server and width hypotheses, if a decoded replacement within the byte limit has at least as many lists and its last part is at least as long, it cuts the very same block. For a multi-list first answer, exact item sizes and passing full-block EIP-7975 checks at that first cut, receiveReceiptsPart can extend the first held part with just the nonoverlapping suffix and hold the replacement part.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4724",
+      "relationship": "Bounds one block's complete envelope using execution. It does not compare a cut answer with a competing actual packet."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6022",
+      "relationship": "Sequential completion for one block presumes the next request continues the held part. Here independent responses start at the same index and can cover several blocks."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4862",
+      "relationship": "A list-level characterization for one reply permits a second answer to pass the first cut."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5652",
+      "relationship": "Enumerates receiver guards. Here the location of the cut is inferred across replies before applying a receiver guard."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Network/Message.lean",
+      "relationship": "receiptsResponse_of_fits considers the completed cover under one ID. The actual packet in this theorem can carry another ID, flag and number of blocks."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Network/Receipts.lean",
+      "relationship": "servesReceipts_true_iff locates the cut in one reply. receiveReceiptsPart_held_of_servesReceipts_last requires a lookup indexed by that reply's preceding lists."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Serialization/Proofs/Rlp/Bound.lean",
+      "relationship": "List encoding size and success criteria let the prefix comparison cross the nested headers."
+    }
+  ],
+  "research_direction": "IV-H execution networking. Connect the eth/70 Receipts server condition to a receiver's byte limit and EIP-7975 held-part processing.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Network/Message.lean",
+        "title": "Message.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "receiptsResponse_of_fits considers the completed cover under one ID. The actual packet in this theorem can carry another ID, flag and number of blocks.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Network/Receipts.lean",
+        "title": "Receipts.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "servesReceipts_true_iff locates the cut in one reply. receiveReceiptsPart_held_of_servesReceipts_last requires a lookup indexed by that reply's preceding lists.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Serialization/Proofs/Rlp/Bound.lean",
+        "title": "Bound.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "List encoding size and success criteria let the prefix comparison cross the nested headers.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      }
+    ],
+    "discovery_basis": "Searched EthLib, Blueprints research, evidence and available PR and issue records for receiptsResponse, serving, incomplete lists, prefix overflow and cross-envelope size comparisons. Compared #4724, #6022 and #4862. Text indexing, search limits and unmerged work leave possible omissions."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/eth70-receipts-cross-id-cut.json",
+    "reproduce": "Run pnp check research/submissions/eth70-receipts-cross-id-cut.json --lean under Blueprints Policy v7 with the pinned image. The export target is PacketCut.barrier."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x51106dc53F1BDcCAc07aFcC62dc6092dcc096Be0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Devin assisted with source comparison, statement design, Lean formalization and local verification. The server compares a hypothetical completed answer with the limit. The receiver sees different bytes, possibly a different flag and a different request ID. Prove that any second packet finishing that block would encode the first completed cover within the limit, including both nested RLP list headers and the single-byte flag change. Encoding failure of the completed cover is included. Codex independently checked the proof and assisted with the application tests and presentation."
+  },
+  "limitations": "The fixed store and range matter. The order compares encoded widths, not numeric request IDs. The conclusion does not order the lengths of two cuts in the same block. The first flag needs the server rule. The rule alone does not enforce the receiver size limit. No root verification, progress, gas sufficiency or deployed peer behavior is inferred. Equal last-list lengths allow an empty suffix. The auxiliary size tests use synthetic RLP items."
+}
