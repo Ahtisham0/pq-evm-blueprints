@@ -1,0 +1,88 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact EthLib excess blob gas bands after changing schedules and intermediate price observations",
+  "claim": "Start with any natural interval of parent excesses. Each row fixes a fork, child schedule, parent usage, parent execution base fee and inclusive lower and upper limits on the child blob price. Apply calcExcessBlobGas and retain only results below 2^64 with getBaseFeePerBlobGas inside that row’s limits. The possible terminal excesses after n rows are exactly a union of at most 2n+1 integer intervals, including when no history survives.",
+  "novelty": "Both the target reset and reserve switch can break adjacency. Charge each output right edge to a prior edge or one of two cuts. Intersecting with the width and price guards can move those edges without increasing their number. Recover every interior witness. This lets a Hegota simulation reuse one family for all later excess windows and frame transactions. Test checkFrameInclusion on the first in-window 64-bit excess per intersecting band with the price override cleared, keeping every other environment field fixed. One global minimum can fall outside the window and a hull can supply a nonexistent excess. A separate Lean application proves a one-way rejection filter for matching Hegota header steps that pass validateHeader. A synthetic Fusaka schedule needs all three intervals for one step.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3982",
+      "relationship": "One reserve threshold for a single schedule. Here cuts propagate through arbitrary histories."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5452",
+      "relationship": "Optimizes a two-block volume split with a fixed schedule and sufficiently large starting excess. Here incoming excess varies and the volume path is fixed."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/646",
+      "relationship": "Finite enumeration over a specific schedule cannot give a uniform representation bound."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6446",
+      "relationship": "Threshold attraction on one fixed trajectory. The observed image can have gaps and change schedules."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6024",
+      "relationship": "ACK ranges use consecutive runs. Here each native update creates at most two new components despite observation filtering."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Fees/BlobBaseFee.lean",
+      "relationship": "The forecast composes calcExcessBlobGas, including the reset before the reserve test."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Fees/BlobBaseFee.lean",
+      "relationship": "Price monotonicity supplies one cut. Usage monotonicity and a growth bound alone do not characterize the image."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Transactions/FrameInclusion.lean",
+      "relationship": "checkFrameInclusion_eq_ok_iff exposes the fee guard along with the static checks, reservations and nonce."
+    }
+  ],
+  "research_direction": "IV-H. Verify EIP-4844 and EIP-7918 fee transitions as inputs to the EIP-8141 frame fee gate.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Fees/BlobBaseFee.lean",
+        "title": "BlobBaseFee.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "The forecast composes calcExcessBlobGas, including the reset before the reserve test.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Fees/BlobBaseFee.lean",
+        "title": "BlobBaseFee.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "Price monotonicity supplies one cut. Usage monotonicity and a growth bound alone do not characterize the image.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Transactions/FrameInclusion.lean",
+        "title": "FrameInclusion.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "checkFrameInclusion_eq_ok_iff exposes the fee guard along with the static checks, reservations and nonce.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      }
+    ],
+    "discovery_basis": "Searched the pinned library, merged artifacts, public decisions, open titles and issues for excess updates and interval images under switching recurrences. Compared the reserve threshold, fixed-volume split, reflected recurrence and BPO price proofs. Textual and unmerged coverage is incomplete. Also compared #3677, #465 and #6407. Also compared #682. Constructs a particular validated periodic history and counts admission opportunities. Here one family of intervals represents all starting excesses consistent with a varying sequence of observations. Also compared #6407. Bounds a canonical child price across specific schedule changes. Here we propagate all possible arithmetic excesses while retaining every intermediate price constraint."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/excess-image-bands.json",
+    "reproduce": "Run pnp check research/submissions/excess-image-bands.json --lean under Blueprints Policy v7 with the pinned image. The export target is ExcessBands.image."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x51106dc53F1BDcCAc07aFcC62dc6092dcc096Be0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Devin assisted with source comparison, statement design, Lean formalization and local verification. ExcessBands.image and its supporting arguments. Codex independently checked the submitted proof and contributed separate local checks and presentation edits."
+  },
+  "limitations": "Existential representation bound for the native fee recurrence, not a runtime or optimality claim. An initial witness is arithmetic. Valid header chains, realistic row choices and performance are separate obligations. The simulation use is a downstream derivation, not a claim of block validity. The separate header application gives no converse from an arithmetic candidate to a valid chain. The one-step witness uses a synthetic schedule. Sharpness for arbitrary n is open."
+}
