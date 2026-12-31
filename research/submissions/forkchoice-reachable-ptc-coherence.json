@@ -1,0 +1,84 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Repeated PTC seats agree in both EthLib vote maps across reachable histories from Gloas (Glamsterdam)",
+  "claim": "For any fixed fork from Glamsterdam, take a Store.ReachableAt history from an anchor. At any root whose stored post-state has that fork and whose getPtc succeeds at the stored slot, two positions with the same validator have equal nested lookups in the timeliness map and equal nested lookups in the data availability map. This includes abstentions. No uniqueness of committee members, ordering of votes or honesty assumption is required.",
+  "novelty": "Proves a joint invariant through all seven constructors of ReachableAt. A message uses the stored fork and slot to select every occurrence of a member. A block inserts a state and two blank arrays before the nested notification folds can update other roots. The proof tracks those changes together through vote recording, checkpoint changes and time advancement. With ReachableAt.votesSized this allows the two majority tests feeding shouldExtendPayload to read a single representative per validator while retaining every seat's multiplicity. For a verified previous-slot block with both arrays present and successful slot and committee lookups, positive majorities computed by reading any equal-member representative at each seat suffice for shouldExtendPayload to return true. Restore both original arrays with this invariant and votesSized, then apply shouldExtendPayload_of_votes_or_no_boost.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5985",
+      "relationship": "Solves a batch ordering problem at a fixed starting store. The anchor, block insertions and interleaved handlers are outside that permutation theorem."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3423",
+      "relationship": "Analyzes one recording operation, thresholds and extension monotonicity. Here positions occupied by the same member agree in each map across a reachable fixed-fork history, including interleaved block processing and overwrites."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6375",
+      "relationship": "Counts retained positive votes under network assumptions. The two-map equality here applies to arbitrary reachable histories, including overwrites."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1558",
+      "relationship": "A count after a distinct-position write need not say anything about the contents of reachable maps at repeated validators."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/ForkChoice/StoreEntries.lean",
+      "relationship": "ReachableAt.votesSized gives lengths only. The proof adapts its tick and attestation frame steps and tracks stored states and vote values."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/ForkChoice/Handlers.lean",
+      "relationship": "setPtcVotes_ok and onBlock_cases give the single overwrite and block run data used to prove the invariant."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/ForkChoice/PayloadVotes.lean",
+      "relationship": "payloadTimeliness and payloadDataAvailability count positions to decide the payload branch."
+    }
+  ],
+  "research_direction": "IV-G consensus fork choice. Connect committee membership to the two payload votes consumed in previous-slot payload extension.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/ForkChoice/StoreEntries.lean",
+        "title": "StoreEntries.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "ReachableAt.votesSized gives lengths only. The proof adapts its tick and attestation frame steps and tracks stored states and vote values.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/ForkChoice/Handlers.lean",
+        "title": "Handlers.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "setPtcVotes_ok and onBlock_cases give the single overwrite and block run data used to prove the invariant.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/ForkChoice/PayloadVotes.lean",
+        "title": "PayloadVotes.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "payloadTimeliness and payloadDataAvailability count positions to decide the payload branch.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      }
+    ],
+    "discovery_basis": "Checked reachable-store proofs, ptcPositions, vote map writes, repeated seats and duplicate committee positions in EthLib, Blueprints research and PR records, including #5985. Text coverage misses unindexed work and differently phrased invariants."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/forkchoice-reachable-ptc-coherence.json",
+    "reproduce": "Run pnp check research/submissions/forkchoice-reachable-ptc-coherence.json --lean under Blueprints Policy v7 with the pinned image. The export target is Seats.consistent."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x51106dc53F1BDcCAc07aFcC62dc6092dcc096Be0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Devin assisted with the source comparison, statement design, Lean formalization and local verification. The proof contributes a joint reachable-store induction through both notification folds and the other transitions. Codex independently checked the proof and assisted with the application tests and presentation."
+  },
+  "limitations": "Fixed-fork ReachableAt and successful committee lookup. This does not count validators instead of seats, assume every committee has repeats, or establish synchrony, vote delivery, majority or proposal success. Each map is compared across positions, not with the other map. No bound on the number of physical reads or memory use is proved."
+}
