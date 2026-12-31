@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Recover burned fees from the balance changes in a block access list",
+  "claim": "Fix a fork from Glamsterdam onward and a block whose stateTransition on a BlockChain with checkSeal returns ok post. Then there exist recent block hashes and a body result such that recentHashes chain.recent equals ok hashes, runBody chain block equals ok result, result.postState equals post, and BlockAccessList.hash of the built list result.output.body.accessListBuilder.build equals ok (block.header.blockAccessListHash hf). Furthermore, let rows be the filterMap over that built access list keeping for each entry with a nonempty balanceChanges list the pair of entry.address and the Nat balance of its last entry in balanceChanges, and let env be blockEnvironment chain.config hashes block.header none chain.verifiers. Then the sum of the closing balances in rows plus burnedWei env result.output.toBodyOutput equals the sum over rows of the opening balance in chain.state (reading missing accounts as EMPTY_ACCOUNT) plus createdWei block. This holds unconditionally for every passing stateTransition from Glamsterdam onward without WipeAllowed, code-hash, delegation, or collision premises.",
+  "novelty": "Upstream EthLib already proves whole-state supply conservation at both applyBody and stateTransition (applyBody_supply_of_glamsterdam and stateTransition_supply_of_glamsterdam), the built BAL hash commitment (stateTransition_accessList), parent blockState preservation for ordinary transactions and system calls (CodeRules.keepsCodeOrigin_processTransaction and CallsAgree.blockState_systemCall, both reused directly here), conditional four-field BAL rebuild (stateTransition_rebuild_of_wipeAllowed), and a private recordCall_balances lemma (re-proved locally via foldlM_ok_pointwise because Policy v7 forbids private imports). Prior merged PEB work combines stateTransition supply equations with BlockLosses and pre-Glamsterdam headerBurnedWei exactness, reconciles whole-state supply from transaction receipts, or audits only the terminal N+1 withdrawal cut under full rebuild premises. Here we combine those upstream foundations with new unconditional balance tracking to obtain a sparse BAL accounting theorem at stateTransition without WipeAllowed, code-hash, delegation, or Hegota indicator premises. Specifically, we prove parent blockState preservation for withdrawals (foldlM_ok_invariant with blockState_createEther) and EIP-8141 frame transactions (via frameSteps_nonceLe and checkFrameInclusion_sameWrites), handle the Paris-onward reward no-op (payRewards_of_paris_le and runAsTransaction_eq_ok), propagate balance-only FieldTracks id across applyBody_steps without Followable, and cancel all accounts absent from the balanceChanges filterMap inside TransactionState.supply_eq_sum.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-7928.md#recording-semantics-by-change-type",
+      "relationship": "Specifies EIP-7928 per-block-access-index balance change recording and zero-change suppression rules realized by AccessListBuilder."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L4095-L4100",
+      "relationship": "Documents that from Glamsterdam header gasUsed no longer gives burned fees (EIP-7778/EIP-8037). SOUNDNESS.md#L15973-L15978 documents the full-rebuild premises dropped here for balances."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/Supply.lean#L91-L157",
+      "relationship": "Proves whole-state supply conservation applyBody_supply_of_glamsterdam and stateTransition_supply_of_glamsterdam. We combine applyBody_supply_of_glamsterdam with sparse BAL balance tracking and complement cancellation."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/AccessListComplete.lean#L497-L518",
+      "relationship": "Proves stateTransition_accessList for the built BAL hash commitment. BodyFollow.stateTransition_rebuild_of_wipeAllowed (BodyFollow.lean#L133-L184) rebuilds all four fields under WipeAllowed, code-hash, delegation, and indicator premises."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/AccessListFollow.lean#L132-L606",
+      "relationship": "Defines FieldTracks, FieldTracks.lastOr_eq, and private recordCall_balances, alongside CallsAgree.blockState_systemCall (CallsAgree.lean#L114-L121) and CodeRules.keepsCodeOrigin_processTransaction (CodeRules.lean#L115-L127), which are reused directly here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/da3eabbc7f9dffabbe307f9409be2d8d486558de/research/submissions/ethlib-block-supply-burn-exact-frontier.json#L1-L10",
+      "relationship": "Combines stateTransition supply results with all-fork BlockLosses and pre-Glamsterdam headerBurnedWei exactness, without sparse BAL tracking or omitted-account cancellation."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/da3eabbc7f9dffabbe307f9409be2d8d486558de/research/submissions/mixed-block-receipt-supply.json#L5-L8",
+      "relationship": "Reconciles whole-state ETH supply using transaction receipts rather than sparse EIP-7928 block access list balance changes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/da3eabbc7f9dffabbe307f9409be2d8d486558de/research/submissions/bal-terminal-cut.json#L1-L10",
+      "relationship": "Characterizes only the terminal N+1 withdrawal cut under full rebuild, code, and queue premises rather than body-wide sparse fee burn."
+    }
+  ],
+  "research_direction": "Execution layer: recovering burned ether from sparse EIP-7928 block access list balance changes",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Derived independently from pinned EthLib execution semantics by separating balance-tracking FieldTracks and parent blockState equality from storage-wipe and code-hash invariants, then cancelling omitted accounts between the opening and closing supply sums."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/eip7928-sparse-balance-burn.json",
+    "reproduce": "Check Contribution.result in Lean 4.36.0 against EthLib@ffee2219818fbdc0d74e95989ac0fa97f3c796eb using ghcr.io/muncleuscles/open-math-full-lean-v7@sha256:835c210dbfd17dce8da34f575035e56783558edf84f8a96107e1bdb85c873003 via pnp check research/submissions/eip7928-sparse-balance-burn.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "I derived and formalized the unconditional balance-only tracking invariant, sparse BAL burn equation, and proof of Contribution.result with AI assistance over pinned EthLib semantics."
+  },
+  "limitations": "The equation applies to the block access list built by running the block body in stateTransition, not to arbitrary lists sharing the committed blockAccessListHash. It constrains only account balance changes and fee burn, not storage slots, nonces, or code hashes. It requires stateTransition to succeed, so it provides no accounting for invalid or failing blocks."
+}
