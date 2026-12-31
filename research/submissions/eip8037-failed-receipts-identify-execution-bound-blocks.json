@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EIP-8037: failed receipts bound state gas and identify execution-bound blocks",
+  "claim": "Fix any chain, either choice of seal checking and a block record r at Glamsterdam or later. Assume ChainView.Follows: the state transition on that chain with that choice returns the recorded post-state. Running the block body on the same chain returns the recorded typed receipts and logs, and any retained block access list agrees with the one it builds. Pair the receipts in order with r.gasUsedList. Each paid amount p is the increase in cumulative gas from the previous receipt, starting at zero. Mark a row failed exactly when its outcome maps to status zero. A frame receipt has no such status. Set g = p on failure and g = p + floor(p/4) otherwise. Form three sums over these pairs. For eMin count 9,000 for a frame transaction and 12,000 + 7,816 for a set-code transaction regardless of status. For all other types count p on failure and 12,000 otherwise. For eMax count min(16,777,216, g) per row. For budget count p for frame transactions and g for all others. Then runBody on that chain and block returns a result with execution gas E and state gas S satisfying eMin <= E, E <= eMax, S + eMin <= budget and max(E, S) = H, where H is the gas used in the block header.",
+  "novelty": "The aggregate 5/4 bound in BodyGas ignores status. Inverting the refund cap for ordinary settlements can bound a header given state deltas, but a node need not know those deltas here. The key is to reserve execution gas before bounding state gas. Failure leaves no refund from Glamsterdam. Without authorizations, rollback also restores the initial reservoir with no committed charge, so all of p counts as execution. A failed set-code call can keep authorization charges, but admission guarantees at least one tuple and its execution cost. Frame settlement instead charges state gas on top of the execution floor. The proof pairs each appended receipt with the exact payment from that step, then identifies the retained run with the one checked against the header. Two sufficient tests follow directly: H + eMin > budget forces E = H > S, while H > eMax forces S = H > E. If every row has status zero and none sets code, the bounds force zero state gas and execution equal to total paid gas. Upstream commit 9b9654b59f adds Valid.header_gasUsed_add_min_eq_sum_of_glamsterdam, which equates H + min(E, S) to receipt-object gas plus existential internal excesses, without bounding E or S from status or typed receipts alone. Open neighbor ethlib-receipt-supply recovers ether supply changes over Glamsterdam blocks from block receipts, base fees and withdrawals regardless of status, rather than separating the two block gas counters.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/255a0b123e449404e1fa8c732cd14a5afda3ca2b/EIPS/eip-8037.md#block-level-gas-accounting",
+      "relationship": "The header takes the maximum of two accumulated counters and counts execution before refunds, while halt rollback restores the baseline except accepted authorizations."
+    },
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/255a0b123e449404e1fa8c732cd14a5afda3ca2b/EIPS/eip-658.md#specification",
+      "relationship": "Status zero records failure of the top-level call. The proof uses that bit, not the cause of failure or the outcome of a nested call."
+    },
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/255a0b123e449404e1fa8c732cd14a5afda3ca2b/EIPS/eip-8141.md#gas-accounting",
+      "relationship": "A frame transaction pays for execution after the refund and floor, plus state gas. The block counts execution before the refund. This gives different allowances for eMax and budget."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L3767-L3782",
+      "relationship": "EthLib distinguishes a halt before the first frame from a failed call that keeps accepted authorizations. The proof follows that distinction through the gas meter and settlement."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/BodyGas.lean#L249-L284",
+      "relationship": "applyTransactions_gas_le_cumulativeGasUsed bounds each counter separately by 5/4 of total paid gas. It does not reserve an execution minimum or distinguish failed receipts."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/fb4e38d2e47112d92ae772d3ed348d77b158cd54/research/submissions/block-gas-reconciliation.json#L5-L7",
+      "relationship": "The reconciliation result describes attainable totals for ordinary settlements with supplied state deltas. Here the bounds apply to one checked run, allow frame transactions and require no state deltas."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/9b9654b59f3711584dca6b5e6d3b6605726b364b/EthLib/Execution/Proofs/Rpc/Receipt.lean#L714-L759",
+      "relationship": "Valid.header_gasUsed_add_min_eq_sum_of_glamsterdam reconciles Glamsterdam receipt objects with header gas plus the smaller counter using existential internal excesses. Here the bounds use typed receipts and status alone without receipt objects or internal excesses."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/8ee5f0023abb5e4e7eef1efefdbc72910cc709c5/research/submissions/ethlib-receipt-supply.json#L5-L7",
+      "relationship": "ethlib-receipt-supply recovers total execution ether supply changes across Glamsterdam blocks from block receipts, base fees and withdrawals regardless of status. Here the theorem separates and bounds both block gas counters using failed receipt statuses."
+    }
+  ],
+  "research_direction": "Execution layer: EIP-8037 gas accounting from retained receipts in mixed blocks from Glamsterdam onward",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "I traced the authorization commit and rollback through the two receipt paths and compared what a node can infer from type, status and payment with the aggregate gas bound. The search covered the pinned EthLib proofs and related research submissions, not all independent work."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/eip8037-failed-receipts-identify-execution-bound-blocks.json",
+    "reproduce": "Set TRUSTED_LEAN_IMAGE to ghcr.io/muncleuscles/open-math-full-lean-v7@sha256:835c210dbfd17dce8da34f575035e56783558edf84f8a96107e1bdb85c873003. Run pnp check research/submissions/eip8037-failed-receipts-identify-execution-bound-blocks.json --lean with Policy v7, Lean 4.36.0 and ethereum/EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb. The theorem is EthLib.Execution.Rpc.result."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "I derived the receipt bounds and proved the rollback, settlement and block arguments with AI assistance. EthLib contributors provided the transaction model, transition proofs and gas meter lemmas."
+  },
+  "limitations": "The theorem assumes a record that follows the chain in EthLib. It does not authenticate arbitrary receipts, check the recorded block hash or prove consensus acceptance. The strict tests are consequences of the inequalities, not necessary conditions. They can leave the larger counter undetermined and do not in general recover both totals, the refunds or the state charge of a failed set-code transaction. Individual frame failures do not supply a transaction status."
+}
