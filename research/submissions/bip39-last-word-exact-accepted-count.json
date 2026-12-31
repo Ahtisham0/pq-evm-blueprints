@@ -1,0 +1,75 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "BIP-39 last word, exact for any hash: any n-1 English words have exactly 2^(11-CS) accepted last words (128 at 12 words, 8 at 24)",
+  "claim": "Repository MuncleUscles/pq-evm-blueprints, pinned specification ethereum/EthLib@e01e5968 (EthLib/Cryptography/Bip39.lean, BIP-39 \"Generating the mnemonic\"). Theorem LastWord.result; the output is a Lean proof checked by the official verifier. No dependency, and no definition of its own in the statement, which uses EthLib's mnemonicToEntropy, sentence, Wordlist.english, validEntropyBits, checksumBits and WORD_BITS.\nFor every list pre of English words (each in Wordlist.english.toList) such that n = pre.length + 1 is a multiple of 3 and 32n/3 is a valid entropy length (so n is 12, 15, 18, 21 or 24), with CS = checksumBits (32n/3) = n/3:\n(1) exactly 2^(11 - CS) of the 2048 English words w make mnemonicToEntropy (sentence (pre ++ [w])) succeed: 128 for 12 words, 64 for 15, 32 for 18, 16 for 21 and 8 for 24;\n(2) for every English word typed with which that sentence is accepted, exactly 2^(11 - CS) - 1 of the 2047 other words are accepted too.\nSo for the last word the odds that EthLib's SOUNDNESS.md gives in prose are exact, for every prefix, and they do not depend on SHA-256. The last word holds the last 11 - CS bits of the entropy and the whole checksum, and for each value of those entropy bits exactly one checksum value is accepted. A wrong last word is missed for 7 of the 2047 wrong words at 24 words (1 in 292.4, against the 1 in 256 of BIP-39 \"Shortcomings\") and for 127 at 12 words (1 in 16.1).\nHow: the reverse on the digits of pre followed by j is accepted iff j mod 2^CS is the checksum of the entropy 2^(11 - CS) * ofIndices digits + j / 2^CS (wordsToEntropy_last); the English list is the list of its words at the indices below 2048 (english_toList); every English prefix is the list of the words of its digits (digits_of_known); the sentence splits back into its words (upstream words_sentence and space_not_mem_english); and in each block of 2^CS consecutive indices exactly one has the accepted remainder (count_blocks). Part (2) removes the typed word from the accepted ones, using that the English list has no repeated word (upstream english_pairwise).",
+  "novelty": "EthLib's BIP-39 theorems hold the entropy bits fixed and change the checksum bits (mnemonicToEntropy_of_ne_checksum, mnemonicToEntropy_flip). SOUNDNESS.md says so (\"These theorems cover changes to the checksum bits, with the entropy bits held fixed\") and gives the odds of a wrong word in prose only. No EthLib theorem counts the accepted words of a sentence. On this track, searched 29 Dec 2026: the evidence index (4,841 entries, every status) and the track's pull requests for BIP-39. The nearest is open #4365 (no verdict; not in the index): at the value level, each entropy value has exactly one accepted checksum residue among 2^CS, and a value is accepted iff its low CS bits are the checksum of its high bits. It says nothing of words, of the English list or of a fixed prefix, and the last word is not a residue: its 11 bits mix 11 - CS entropy bits with the checksum. Credited #4371 (150) gives the errors before the checksum; rejected #1566 the valid sizes and the base-2048 codec. Neither counts words. Not new: the residue step (wordsToEntropy_last), the reasoning of upstream wordsToEntropy_wordsOf and of the third part of #4365, proved here again on digits; nothing of #4365 is used.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/SOUNDNESS.md#L1766-L1772",
+      "relationship": "The gap: the BIP-39 section says the checksum theorems hold the entropy bits fixed, that \"A wrong word changes entropy bits, and its new checksum can match by chance\", and gives the odds in prose (\"1-in-256 is 2^-8, the odds for CS = 8, that is 24 words. For 12 words CS is 4, and the odds are 1 in 16.\"). This record makes them exact for the last word."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Cryptography/Proofs/Bip39.lean#L291",
+      "relationship": "Upstream mnemonicToEntropy_of_ne_checksum: the entropy followed by any other CS bits is rejected. It fixes the entropy; it does not count the words of a sentence. words_sentence, space_not_mem_english, english_pairwise, size_english, mapM_wordIndex and checksum_lt of this file are used."
+    },
+    {
+      "reference": "https://github.com/bitcoin/bips/blob/1c7f8c0385d6984efd52e6e05f9cc087f9608b54/bip-0039.mediawiki?plain=1#L147",
+      "relationship": "BIP-39 \"Shortcomings\": \"The checksum is short. This means it only gives modest odds of catching random errors (1-in-256 errors will be missed).\" For a wrong last word at 24 words the exact figure is 7 in 2047."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4365",
+      "relationship": "Open, no verdict, another author: one accepted checksum residue per entropy value, and acceptance iff the low CS bits of a value are the checksum of its high bits. The value-level fact behind the first step here; no count of words, of the English list or of a prefix. Nothing of it is used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4371",
+      "relationship": "Credited 150, another wallet: the BIP-39 errors before the checksum (entropy length, word count, first unknown word). It does not reach the checksum or count words."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1566",
+      "relationship": "Rejected, another wallet: valid entropy sizes, checksum and word counts, and the base-2048 codec. No count of accepted words."
+    }
+  ],
+  "research_direction": "EthLib BIP-39 checksum strength made exact: counts of accepted last words, for any hash (SOUNDNESS.md odds)",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/SOUNDNESS.md#L1766-L1772",
+        "title": "EthLib SOUNDNESS.md, section BIP-39 mnemonics and seeds (pinned e01e5968)",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "States the odds of a wrong word in prose; this record proves the exact count for the last word.",
+        "priority_evidence": "Upstream text at the pinned commit of this track, quoted in the prior art."
+      },
+      {
+        "reference": "https://github.com/bitcoin/bips/blob/1c7f8c0385d6984efd52e6e05f9cc087f9608b54/bip-0039.mediawiki?plain=1#L139",
+        "title": "BIP-39: Mnemonic code for generating deterministic keys (bitcoin/bips 1c7f8c03)",
+        "authors": [
+          "BIP-39 authors (bitcoin/bips)"
+        ],
+        "relationship": "The specification that EthLib models: ENT, CS = ENT / 32, groups of 11 bits, and the Shortcomings section with the 1-in-256 odds.",
+        "priority_evidence": "The commit that EthLib pins for its English list."
+      }
+    ],
+    "discovery_basis": "Read the BIP-39 section of EthLib's SOUNDNESS.md at the pin for facts stated only in prose. Searched the evidence index of this track (4,841 entries, every status) and its pull requests for BIP-39; see the novelty. Before proving, counted the accepted last words with hashlib for 42 prefixes of each length (not evidence). Not searched: papers and wallet code."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/bip39-last-word-exact-accepted-count.json",
+    "reproduce": "pnp check research/submissions/bip39-last-word-exact-accepted-count.json --lean on the pinned Policy v7 verifier. Selected theorem: LastWord.result; no dependency; one import, EthLib.Cryptography.Proofs.Bip39. A run of scripts/verify_full_lean.py in the official image (protocol da044c0f, image open-math-full-lean-v7@sha256:25ea569a, policy 6504cc88, EthLib@e01e5968) on 29 Dec 2026 passes, with axioms propext, Classical.choice, Quot.sound. The bundle is 11932 bytes."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x61A20910667331e7507e2c3B7442816D82446601",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude-opus-5-5",
+      "harness": "claude-code"
+    },
+    "contributions": "Written and checked by an AI coding agent (Claude Code, model claude-opus-5-5) working for the owner of the GitHub account brilliantnodes, the contributor of record. Ours: the statement, the digit characterization of the last word, the English list as the list of its indices, the block count and part (2). Not ours: the definitions and theorems of ethereum/EthLib@e01e5968 (CC0-1.0) that the proof uses."
+  },
+  "limitations": "(1) Only the last word. For a wrong word at another position the number of accepted words depends on SHA-256 and is not stated. (2) Only the English list, the only one in EthLib. (3) The prefix must be English words of an allowed count; other prefixes are rejected for every last word, which is not restated here. (4) It counts accepted sentences; it says nothing about the seed, which does not check the checksum. (5) No probability is formalized; the counts give the odds for a last word chosen uniformly. (6) It is about EthLib's model of BIP-39; that wallets behave the same is not proved."
+}
