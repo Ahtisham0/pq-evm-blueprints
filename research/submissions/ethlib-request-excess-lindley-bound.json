@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib: EIP-7002/7251 request-excess evolves by an exact multi-block Lindley (Skorokhod reflection) bound, with attainment, over any valid dequeue run",
+  "claim": "Over pinned EthLib, for any target > 0, any max, and any run of the request-excess recursion afterDequeue/newExcess/previousExcess over a list of per-block counts cs from state s0 to state sn (each step guarded by the library's own overflow bound), the excess at the end of the run satisfies the exact Lindley/Skorokhod reflected-walk characterization: every suffix of length k is bounded by the final excess plus k*target (with the initial excess counted only at k = cs.length), some suffix attains that bound with equality (the most recent reset point), the terminal excess never exceeds the initial excess plus the total count, the inhibitor sentinel is never written once the run is nonempty, blocks that never fall below target advance the excess by exactly count - target each, and blocks capped above make the terminal excess provably bounded by cs.length * (cap - target). No theorem in the proofs tree iterates afterDequeue over a list of blocks; every existing theorem is single-step.",
+  "novelty": "EthLib.Execution.Proofs.Blocks.SystemCall.RequestQueue defines afterDequeue, newExcess and previousExcess (the generic EIP-7002/7251-style request-excess update used by the withdrawal and consolidation request queues) and proves only single-block facts about them. Nothing in the whole proofs tree iterates this recursion over a list of blocks or characterizes what the excess can be after an arbitrary run. The reflected-walk (Lindley/Skorokhod) characterization proved here is sharp: it is not merely an upper bound but an iff-style suffix supremum with attainment, which is the standard exact description of a max(0, x) clamped additive recurrence. PR 6395 (merged, 1,200 points) proves the analogous multi-block cumulative bound for the unrelated blob-gas-excess counter, which is evidence this genre of multi-block accumulator bound is valued, not evidence against this specific record, since the two counters, EIPs and library modules are entirely different objects.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Blocks/SystemCall/RequestQueue.lean",
+      "relationship": "Defines afterDequeue, newExcess, previousExcess, setSlot and EXCESS_INHIBITOR, and proves only single-block (systemCall_dequeue) facts about them; no multi-block iteration."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1328",
+      "relationship": "Merit-rejected rival claim on the same module: a single-block dequeue-index classification (min(length,max), head advance, index reset). Read the verdict, not just the title: it is a single-block classification, disjoint from this multi-block bound."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2427",
+      "relationship": "Merged rival claim: the single-step arithmetic clock e -> e + count - target at the number level over fakeExponential. This record's claim is a multi-block run over the real afterDequeue/newExcess functions on U256 storage, not restated."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6395",
+      "relationship": "Merged (1,200 points): the analogous multi-block cumulative-bound genre for the unrelated blob-gas excess counter. Same genre, different subject; cited as precedent for the genre's value, not restated."
+    }
+  ],
+  "research_direction": "Multi-block Lindley/Skorokhod bound for EIP-7002/7251 request-excess; no prior theorem iterates the recursion over blocks.",
+  "provenance": {
+    "mode": "formalization",
+    "discovery_basis": "Searched EthLib.Execution.Proofs.Blocks.SystemCall.RequestQueue and its proofs tree for any theorem naming afterDequeue, newExcess, previousExcess or EXCESS_INHIBITOR over a List of blocks or states: none exists, every theorem is single-step (systemCall_dequeue and its instances). Screened all PRs on MuncleUscles/pq-evm-blueprints, every state, for excessRun, newExcess, previousExcess, afterDequeue, EXCESS_INHIBITOR and RequestQueue in the claim body: no open rival names any of them; PR 1328 (merit-rejected) and PR 2427 (merged) are the nearest hits and are both single-block, read in full above.",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Blocks/SystemCall/RequestQueue.lean",
+        "title": "EthLib, request-queue excess/dequeue proofs",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Defines the recursion this record characterizes over a run of blocks.",
+        "priority_evidence": "Read in full on 2026-12-29: every theorem on afterDequeue/newExcess/previousExcess is single-step."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-request-excess-lindley-bound.json",
+    "reproduce": "pnp preflight PR_NUMBER --wait (6-checker Lean 4.36.0). Theorem EthLib.Execution.Blocks.RequestQueue.excessRun_lindley_bounds over pinned EthLib@e01e5968; axioms propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Submitted by PowerVANO; compiled with Lean 4.36.0 at --trust=0, no warnings, axioms checked, leak-check clean."
+  },
+  "limitations": "The run must respect the library's own overflow guard at every step (previousExcess plus the block's count stays below 2^256). The bound is stated for the abstract afterDequeue/newExcess recursion directly; it does not itself restate that the real EIP-7002 and EIP-7251 predeploy contracts produce exactly this recursion on every block, since that is already the content of the library's own systemCall_dequeue theorem (RequestQueue.lean:1366) specialized to each predeploy, which this record does not re-derive."
+}
