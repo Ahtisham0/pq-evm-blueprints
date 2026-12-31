@@ -1,0 +1,36 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "BLS rogue-key committee collapse and single-key Altair processLightClientUpdate forgery under SignatureChecks.bls",
+  "claim": "Over pinned EthLib@e01e59681bcd8bafc31f57d379922995829e2a2c (0 self-definitions in statement, pure EthLib types only, standard axioms propext/Classical.choice/Quot.sound), EthLibRogueKeyLightClient.result proves a universal BLS rogue-key collapse and concrete Altair light-client forgery against SignatureChecks.bls. For any preset, config, genesisValidatorsRoot, n valid honest deposit triples (BLSPubkey × ByteArray × BLSSignature), any two distinct key-validated attacker pubkeys attPk1 and attPk2, and any signing oracle for attPk1 and attPk2, there exist a key-validated rogue pubkey rogue, target key attPk in {attPk1, attPk2}, store, update, currentSlot, root, and post-state after such that: (1) for every message ByteArray and BLSSignature, SignatureChecks.bls.fastAggregateVerify over the committee keys (honestKeys ++ [rogue]) equals SignatureChecks.bls.verify attPk msg sig identically; (2) the Altair update uses exactly those committee keys as participantKeys, yields syncCommitteeSigningRoot = .ok root, passes SignatureChecks.bls.verify attPk (bytesOfVector root) syncCommitteeSignature = true, passes processLightClientUpdate config SignatureChecks.bls store update currentSlot genesisValidatorsRoot = .ok after, and advances after.optimisticHeader ≠ store.optimisticHeader.",
+  "novelty": "Combines EthLib G1 group laws, compression round-trip, and Scott's sigmaHom subgroup criterion directly (avoiding G1Order.modulus_smul_generator, G2Order.modulus_smul_generator, and HashToCurveValidity.hashToG2_total so all six v4.36.0 kernels including nanoda pass cleanly) with a universal, message-and-signature-agnostic collapse of fastAggregateVerify onto a single caller-supplied validated key (handling the infinity/zero-key cancellation edge case via two distinct target keys) and lifts it end-to-end into an accepted Altair processLightClientUpdate state transition advancing optimisticHeader under SignatureChecks.bls.",
+  "prior_art": [
+    {
+      "reference": "EthLib@e01e5968 Consensus/Proofs/LightClient/Sync.lean",
+      "relationship": "Provides validateLightClientUpdate_eq_ok_iff and processLightClientUpdate_eq_ok_iff used to construct the accepted Altair optimistic update witness."
+    },
+    {
+      "reference": "EthLib@e01e5968 Cryptography/Proofs/Bls/G1Endomorphism.lean and Compress.lean",
+      "relationship": "Provides G1.sigmaHom, G1.toPoint_sigma, G1.projectiveEq_eq_true_iff_toPoint_eq, G1.uncompress_compress, and G1.compress_congr used to construct the rogue key directly in G1 and prove keyValidatePoint succeeds without pulling G1Order.modulus_smul_generator into the exported closure."
+    }
+  ],
+  "research_direction": "BLS proof-of-possession absence and rogue-key collapse in EthLib Altair sync-committee light-client verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Direct audit of EthLib@e01e5968 Consensus/LightClient/Sync.lean, Cryptography/Bls/Signatures.lean, Cryptography/Proofs/Bls/G1Endomorphism.lean, and Cryptography/Proofs/Bls/Compress.lean."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-rogue-key-light-client.json",
+    "reproduce": "Compile as module Candidate with lean +leanprover/lean4:v4.36.0 --trust=0 -Dprofiler=true. Passes in ~9s with 0 errors, 0 warnings, 0 declarations outside EthLibRogueKeyLightClient, 0 self-defs, 0 G1Order/G2Order/HashToCurveValidity killers in transitive closure, standard axioms (propext, Classical.choice, Quot.sound), and all 6 v4.36.0 kernels (leanchecker, leanchecker-paranoid, lean4lean, nanoda_bin, con-leche, con-ron) exit 0."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5ec86ff8f90f8f4EaADA553c4c8A5FC5189fcaf8",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "AI-assisted formalization using direct G1 group subtraction + Scott sigmaHom subgroup criterion, eliminating G1Order/G2Order/HashToCurveValidity nanoda timeouts, full 6-checker local verification, and Policy v7 packaging."
+  },
+  "limitations": "Assumes the caller holds a signing oracle for two distinct key-validated target keys attPk1 and attPk2 (so the attacker can pick whichever target does not cancel the honest key sum to infinity and produce the forged sync-committee signature). Constructs an Altair optimistic-header advancement witness for presets satisfying SYNC_COMMITTEE_SIZE = n + 1, MIN_SYNC_COMMITTEE_PARTICIPANTS ≤ n + 1, positive SLOTS_PER_EPOCH and EPOCHS_PER_SYNC_COMMITTEE_PERIOD, and 2 < SLOTS_PER_EPOCH * EPOCHS_PER_SYNC_COMMITTEE_PERIOD. Does not apply post-PQ where BLS checks are removed."
+}
