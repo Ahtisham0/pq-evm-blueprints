@@ -1,0 +1,79 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact conditions for every permutation of EthLib sync reward writes to settle identically",
+  "claim": "Given an in-range resolved proposer and in-range seats, every permutation of the applySyncReward fold succeeds and realizes the same debit-first balance table exactly when each initial row has headroom for every credit together, and each row receiving positive credit can cover every debit from its initial balance. Each signed seat contributes both payments, even when they hit one index. A debit-only row may saturate.",
+  "novelty": "A successful fixed-order settlement of the kind studied in #5644 does not guarantee that a different order succeeds. Here the forward construction maintains bounds on remaining credits and debits for every intermediate balance. Conversely, putting credits first forces both the headroom test and the condition preventing a positive payment from masking a saturated debit.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5644",
+      "relationship": "fold_excess and fold_zero analyze natural-number folds, with result assuming successful transition. Here we construct successful executions for arbitrary reorderings and derive the exact guard in reverse."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6104",
+      "relationship": "The block reward proof reads signed seats and proposer payments on success. A reordered execution may fail even when the original succeeds."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/731",
+      "relationship": "The replay and zero-reward arguments cover the original order. Here positive credits and saturated penalties interact."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4950",
+      "relationship": "Whole-answer conservation concerns the reported net rewards. It does not test intermediate increases against UInt64."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3553",
+      "relationship": "Duplicate signed and missed seats in the API are counted algebraically. Actual clipped debits can break that interpretation."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5817",
+      "relationship": "Exact member aggregation overlaps existing conservation results. The obstruction here is checked write order and state-dependent totality."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Transition/SyncAggregate.lean",
+      "relationship": "processSyncAggregate folds applySyncReward over the zipped seats."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/BlockRewards.lean",
+      "relationship": "foldlM_applySyncReward_balance projects a successful execution. Its singleton instance gives the update at each row."
+    }
+  ],
+  "research_direction": "IV-G. Consensus sync-committee settlement in the processSyncAggregate call path.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Transition/SyncAggregate.lean",
+        "title": "SyncAggregate.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "processSyncAggregate folds applySyncReward over the zipped seats.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/BlockRewards.lean",
+        "title": "BlockRewards.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "foldlM_applySyncReward_balance projects a successful execution. Its singleton instance gives the update at each row.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      }
+    ],
+    "discovery_basis": "Compared applySyncReward, processSyncAggregate, signed-seat sums, proposer balance and saturating arithmetic across public proofs. Searched also for permutations, payment order, intermediate overflow and aggregate issuance without function names. Examined debit-first and credit-first replay as a direct alternative. Compared #3738 on per-seat changes. #671 BalanceMutatorComposition.result covers two updates and commutation at distinct indices. #3182 inc_ok, signed_ok, same_idx, distinct_idx and sat_toNat cover single-seat writes, overlapping our one-step construction. #2985 pass_move transfers a capped balance and #5028 builderPaymentWeight_aggregation_replay_exact aggregates positive weights. #4826 classifies the proposer rate. The baseline foldlM_applySyncReward_unsigned constructs an all-absent run and foldl_syncReward_bounds bounds changes. Mixed writes require a remaining-budget invariant. One credit-first run compared with a debit-first arithmetic table tests the obstruction."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/sync-settlement-orders.json",
+    "reproduce": "Run pnp check research/submissions/sync-settlement-orders.json --lean under Blueprints Policy v7 with the pinned image. The export target is Settlement.exactOrder."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x51106dc53F1BDcCAc07aFcC62dc6092dcc096Be0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Devin assisted with source comparison, statement design, Lean formalization and local verification. Settlement.exactOrder and its supporting arguments. Codex reviewed the proof and related work, reran local checks and edited the submission text."
+  },
+  "limitations": "The theorem concerns the reward fold given a resolved proposer and valid indices. Rewards are parameters. The caller supplies the upstream committee, bits and rates. It makes no assertion about the origin of a state, validity of arbitrary duplicate patterns or overflow on chain. It specifies balance rows, not parallel execution or runtime. Failure rules out universal regrouping, though a specific order may work. A separate consumer uses both directions to characterize two settlements at the initial and replay states of a successful SyncAggregateRun."
+}
