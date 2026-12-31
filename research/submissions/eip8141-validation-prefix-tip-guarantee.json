@@ -1,0 +1,97 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EIP-8141: a replayed validation prefix bounds the final coinbase tip before the body runs",
+  "research_direction": "IV-H execution layer: EIP-8141 frame transaction fee accounting and pre-body tip guarantees",
+  "claim": "Over ethereum/EthLib pq at ffee2219818fbdc0d74e95989ac0fa97f3c796eb (zero self-definitions in the statement, standard axioms only, no dependencies). Selected theorem result: given a simulated checkFrameInclusion q on initial state before.block, matching verifiers and coinbase with the real BlockEnvironment env, a split tx.frames = pre ++ rest where every frame in pre satisfies NativeValidationFrame across pc and o.precompiles, a successful prefix runFrames r with r.st.payer = some p, and a successful applyFrameTransaction env i before tx o = .ok after, let e = q.validation.intrinsic.execution + sum of prefix receipt execution gas, lo = max calldataFloor (e - e / 5), hi = max calldataFloor (e + sum of rest execution limits) + sum of prefix receipt state gas + sum of rest state limits, and tip = min (maxPriorityFeePerGas * lo) (maxFee - requiredMaxFee tx hi (baseFeeOf env) (blobGasPriceOf env)). Then the realized cumulative gas g = after.cumulativeGasUsed - before.cumulativeGasUsed satisfies lo <= g and g <= hi, and there exist actual inclusion a and full run fin on env such that the coinbase balance after settlement is at least fin's pre-settlement coinbase balance plus any payer refund (when fin.st.payer = some env.coinbase) plus tip.",
+  "novelty": "New theorem establishing the cross-environment, pre-body cumulative gas interval [lo, hi] and resulting coinbase tip lower bound from a simulated validation prefix, without assuming a successful body during simulation, identical gas prices, or identical refunds. Unlike prior pointwise rollback protection, per-boundary refill characterization, receipt-relation transport, validation-boundary escrow bounds, account-level settlement, and two-endpoint tip reconstruction on single runs, run_history tracks History and Histories from a simulated validation boundary through applyRefunds, skip, and atomicBatch rollback on the actual block runFrames. Combined with runFrames_escrow_replay_of_lt, runFrames_escrow_replay_of_le, processFrameTransaction_receipts_le_limits, settleFrameGas, frameDisbursement_priorityFee_maxFee, and applyFrameTransaction_feeBalances, this certifies [lo, hi] and the guaranteed coinbase tip lower bound while keeping any coinbase payer refund separate.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/255a0b123e449404e1fa8c732cd14a5afda3ca2b/EIPS/eip-8141.md#transaction-settlement",
+      "relationship": "Normative EIP-8141 rules for gas accounting, execution and state limits, and coinbase fee settlement."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Transactions/FrameReservation.lean",
+      "relationship": "Provides NativeValidationFrame, runFrames_escrow_replay_of_lt, and runFrames_escrow_replay_of_le (upstreamed from https://github.com/MuncleUscles/pq-evm-blueprints/blob/bf0519e2ee5b7beb095dcb19675f851f90ccd927/research/submissions/payer-reservation-pq.json) up to the validation boundary without bounding final gas or tip."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/FrameFeeBalances.lean",
+      "relationship": "Provides applyFrameTransaction_feeBalances (with FrameFees.lean frameDisbursement_priorityFee_maxFee) for post-execution credits given realized gas, which this result bounds from a simulated prefix."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Transactions/FrameGasBound.lean",
+      "relationship": "Provides processFrameTransaction_receipts_le_limits, processFrameTransaction_executionGas, processFrameTransaction_stateGas, and processFrameTransaction_settlement."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/d01f87cfd47a8051b5e59ae56631fc904121c146/research/submissions/frame-audit.json",
+      "relationship": "Proves pointwise prefix receipt protection across atomic rollback for completed transactions (alongside https://github.com/MuncleUscles/pq-evm-blueprints/blob/a0e52e25112deb8066d1873ca5fe2ad3affa26ee/research/submissions/eip8141-frameparam-surviving-refills.json at every boundary) without cross-environment prefix gas intervals or coinbase tip bounds."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/3791b90e23b57c122ddf71a3f0a6493dd7614b76/research/submissions/eip8141-settled-receipt-transport.json",
+      "relationship": "Transports frame-local receipt relations through applyRefunds and atomic rollback across full runs, without cross-environment prefix gas preservation or coinbase tip lower bounds."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/df34f9225ef6b3de30cbd6fa617470bb06fe0c25/research/submissions/eip8141-account-fee-settlement.json",
+      "relationship": "Establishes exact account-level fee settlement for a completed applyFrameTransaction given realized gas, without pre-body gas intervals from a simulated validation prefix."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/df0aff03e8a729916a71863c1aa23bca2ce8062d/research/submissions/frame-tip-two-endpoint-reconstruction.json",
+      "relationship": "Reconstructs frameDisbursement priority fees from two observed endpoint tips at fixed gas limits, without cross-environment validation-prefix gas bounds or block-level coinbase balance guarantees."
+    }
+  ],
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EIPs/blob/255a0b123e449404e1fa8c732cd14a5afda3ca2b/EIPS/eip-8141.md#transaction-settlement",
+        "title": "EIP-8141: Frame Transaction",
+        "authors": [
+          "EIP-8141 authors (ethereum/EIPs)"
+        ],
+        "relationship": "Specifies frame execution, validation payer selection, refund caps, and fee disbursement.",
+        "priority_evidence": "EIP-8141 defines the rules formalized in EthLib and predates this theorem."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Blocks.lean",
+        "title": "ethereum/EthLib pq branch at ffee2219",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Provides the pinned frame transaction definitions, validation replay lemmas, gas bounds, and settlement theorems.",
+        "priority_evidence": "All baseline definitions and reused lemmas belong to the pinned EthLib library."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Transactions/FrameFees.lean",
+        "title": "EthLib FrameFees proofs at ffee2219",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Provides frameDisbursement_priorityFee_maxFee and requiredMaxFee bounds used in the tip lower bound.",
+        "priority_evidence": "Pinned EthLib fee lemma predates this theorem."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/a0e52e25112deb8066d1873ca5fe2ad3affa26ee/research/submissions/eip8141-frameparam-surviving-refills.json",
+        "title": "EIP-8141 FRAMEPARAM at every frame boundary: exactly which refills survive rollback",
+        "authors": [
+          "MuncleUscles/pq-evm-blueprints contributors"
+        ],
+        "relationship": "Characterizes surviving refills and FRAMEPARAM reads across boundaries on a single full run without cross-environment prefix replay or gas/tip bounds.",
+        "priority_evidence": "Prior PEB formalization on EthLib committed prior to this submission."
+      }
+    ],
+    "discovery_basis": "Identified the gap between validation-boundary escrow replay in FrameReservation and post-settlement coinbase balance accounting in FrameFeeBalances. Inspected EthLib at ffee2219 and existing pq-evm-blueprints records and found no cross-environment pre-body gas interval and coinbase tip guarantee."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/eip8141-validation-prefix-tip-guarantee.json",
+    "reproduce": "pnp check research/submissions/eip8141-validation-prefix-tip-guarantee.json --lean against the pinned Policy v7 image ghcr.io/muncleuscles/open-math-full-lean-v7@sha256:835c210dbfd17dce8da34f575035e56783558edf84f8a96107e1bdb85c873003 (EthLib@ffee2219)."
+  },
+  "dependencies": [],
+  "limitations": "Conditional on successful inclusion and execution of the full frame transaction in the target block, and does not prove that a passing validation prefix ensures inclusion. Requires the simulation and target environments to share verifiers, coinbase, and initial block state, and requires prefix frames to be protocol proofs or native verification frames under both precompile maps. Under full application, hi stays within validation maxGas so maxFee covers requiredMaxFee at hi, and the guaranteed tip lower bound can still equal zero when maxPriorityFeePerGas is zero or maxFee equals requiredMaxFee at hi.",
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "contributions": "Formalized and machine-checked in Lean 4.36.0 with AI assistance against ethereum/EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb. Baseline EIP-8141 specification and EthLib lemmas are by their respective authors.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  }
+}
