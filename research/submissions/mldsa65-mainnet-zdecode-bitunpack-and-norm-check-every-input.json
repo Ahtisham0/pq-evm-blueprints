@@ -1,0 +1,79 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Mainnet MLDSA65 z decoder (bytes 5,649-12,137) does FIPS 204 BitUnpack and raises its flag exactly when a coefficient is outside the norm bound, for every input",
+  "claim": "The z decoder of the mainnet ML-DSA-65 verifier, run from its entry, does FIPS 204 BitUnpack of one polynomial of z and raises its flag exactly when a coefficient is outside the norm bound, for every input. The code is MLDSA65 at 0x999f5435c4d9f9c09208520fdfe51a60654ac5da (nconsigny/evm-pq-verifiers@1329b29e, src/mldsa/65/geas/MLDSA65.hex, runtime Keccak-256 0xa7117580967ef2bed553ead7ff00233baf38be37d08ef642fcdf4b746c18d80d, recomputed): its routine ZDecode, runtime bytes 5,649 to 12,137 (lib/MLDSAKCore.eas %ZDecodeAtSizeRoutine L487-545, with %ZGroupAtSize L381-431, %ZGroupFirstAtSize L433-481, and the products and constants of lib/MLDSA65KZ.eas L42-147), which the verifier calls once for each of the five polynomials of z (lib/MLDSAJTwo.eas L260-272). Over EthLib@ffee2219.\nTheorem MldsaZ.result, stated with EthLib definitions only (Hoare and At: Execution/Proofs/Evm/Logic/Triple.lean L99-100, Symbolic.lean L139-154). Take any fork from Shapella under EthLib's one-counter gas meter; any code whose bytes 5,649 to 12,137 are these 6,489 bytes (written in the statement) and in which 5,656 is a valid jump destination; any message; and a frame at 5,649 with stack [dst, src, bad, back] above at most 1,012 other words, src + 634 < 2^256, memory a whole number of words and below 2^256 - 2,048 bytes, and gas at least 6,202 plus the price of growing memory by 2,048 bytes (memoryGasCost, Execution/Evm/Gas/Memory.lean L32). Let f(i), i < 256, be bits 20i to 20i + 19 of the 640 call-data bytes at src + 3 read as one little-endian number (loadWord, zero past the end). Then the steps reach the JUMP at 12,137 with [back, bad'] above the same words, after exactly that gas, with 2,048 bytes appended to memory: lane j (bits 64j to 64j + 63) of word t is 8,380,417 + 2^19 - f(4t + j), that is q plus coefficient 4t + j of z = BitUnpack(., γ1 - 1, γ1) (Algorithm 19), γ1 = 2^19. The bits 20, 40 and 60 of each lane of bad' (those the verifier's mask Z_FLAGS tests) are all clear iff those of bad are and every coefficient has |γ1 - f(i)| < γ1 - β = 2^19 - 196: the norm check of Algorithm 8, line 13.",
+  "novelty": "New here:\n1. The first theorem on the deployed z decoder of the spotlight's verifier: exact BitUnpack and the exact norm test on every input, from the routine's real entry. The repository tests it on sampled inputs.\n2. A bit-level analysis for masked products whose shifted copies overlap: each bit is a constant, a call-data bit or unknown; a sum marks unknown every place both operands may fill or a carry may reach, and MULMOD by 2^n - 1 is a sum of rotations with the high part added back. Each opcode is proved sound against EthLib's rules; the kernel runs it on all 1,949 executed instructions.\n3. The carry and borrow argument that the code's flag word is zero exactly when all twelve fields of a window are in range.\nReused: EthLib's rules by name; the frame and stack framework of our credited #6917 and #6948, adapted (entry inside the code, MSIZE stores, MULMOD, jumps).",
+  "limitations": "One call of the routine is covered, not the verifier: that MLDSA65 calls it five times with bad = 0 and memory ending at 0x800, and rejects when bad AND Z_FLAGS is nonzero, is read from lib/MLDSAJTwo.eas, not proved. The code's other bytes are left free; that 5,656 is a valid jump destination, true of the deployed code, is assumed instead. The final JUMP to back is not taken. Only frames with enough gas are covered, under EthLib's one-counter meter (every fork before Glamsterdam). That the literal is the deployed code rests on the repository's file and its Keccak-256. The unit units/MLDSA65K2ZDecode.hex is another routine (the undeployed K2 verifier's) and is not covered. The bundle is above 32,768 bytes, so the jury sees a summary, not the source.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6914",
+      "relationship": "The track's mainnet spotlight: it names evm-pq-verifiers@1329b29e and the mainnet MLDSA65 verifier, and asks for functional equivalence and rejection results on the deployed bytes."
+    },
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/mldsa/geas/lib/MLDSAKCore.eas",
+      "relationship": "The source of the routine (%ZDecodeAtSizeRoutine L487-545 and its groups), with lib/MLDSA65KZ.eas for the products and lib/MLDSAJTwo.eas for the caller; the theorem is on the assembled bytes of src/mldsa/65/geas/MLDSA65.hex."
+    },
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/units/MLDSA65K2ZDecode.eas",
+      "relationship": "The repository's unit for the z reading of the K2 verifier, which is not deployed: the same products and range test, but stores at dst + 32k and a loop on dst; 662 of its 732 instructions match the deployed routine. Not covered here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/618",
+      "relationship": "Credited: the ML-DSA-44 unpackZ rung of pq-ratchets PR 224 (other bytecode, 18-bit fields, gamma1 = 2^17): unpacking, canonical coefficients and the norm flag. The same functions on another program; here on the deployed ML-DSA-65 code."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6925",
+      "relationship": "Open, another account: mainnet MLDSA65 refuses truncated calls, ether, wrong key-code lengths and too many hints; it says it does not treat the norm check, which this result covers for each polynomial."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6948",
+      "relationship": "Our credited PR on the MLDSA65J2Checks unit; with our credited #6917 it gives the frame and stack framework adapted here."
+    },
+    {
+      "reference": "https://doi.org/10.6028/NIST.FIPS.204",
+      "relationship": "FIPS 204: BitUnpack (Algorithm 19) and sigDecode give z with coefficients gamma1 - f; ML-DSA.Verify rejects unless the infinity norm of z is below gamma1 - beta (Algorithm 8, line 13)."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Logic/Rules.lean",
+      "relationship": "EthLib's rules for PUSH, DUP, CALLDATALOAD, MSIZE, MSTORE, JUMPI, JUMPDEST and the arithmetic and bitwise opcodes over frames described by At (with Stack.lean for POP, SWAP and MULMOD), used by name."
+    }
+  ],
+  "research_direction": "Mainnet evm-pq-verifiers spotlight: kernel-checked functional results on the deployed ML-DSA-65 verifier bytecode",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "priority_evidence": "Searched the open, merged and closed track pull requests on 2026-12-30, numbers 6649 to 6948, titles and bodies, for ZDecode, unpackZ, BitUnpack, gamma1, ZPolys, z norm and norm check, and the credited records for unpackZ, BitUnpack and norm. #6925 (open) leaves the norm check out; credited #618 and the bitUnpack18 rung treat other bytecode. No PR or credited record treats the deployed z decoder.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Logic/Triple.lean",
+        "title": "EthLib, triples over EVM frames",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Hoare, the relation the theorem states: from every frame of the precondition the EVM steps reach a frame of the postcondition."
+      },
+      {
+        "priority_evidence": "Searched the open, merged and closed track pull requests on 2026-12-30, numbers 6649 to 6948, titles and bodies, for ZDecode, unpackZ, BitUnpack, gamma1, ZPolys, z norm and norm check, and the credited records for unpackZ, BitUnpack and norm. #6925 (open) leaves the norm check out; credited #618 and the bitUnpack18 rung treat other bytecode. No PR or credited record treats the deployed z decoder.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Logic/Rules.lean",
+        "title": "EthLib, rules for opcodes",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The per-opcode rules over At frames that each case of the analysis applies."
+      }
+    ],
+    "discovery_basis": "Searched the open, merged and closed track pull requests on 2026-12-30, numbers 6649 to 6948, titles and bodies, for ZDecode, unpackZ, BitUnpack, gamma1, ZPolys, z norm and norm check, and the credited records for unpackZ, BitUnpack and norm. #6925 (open) leaves the norm check out; credited #618 and the bitUnpack18 rung treat other bytecode. No PR or credited record treats the deployed z decoder."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/mldsa65-mainnet-zdecode-bitunpack-and-norm-check-every-input.json",
+    "reproduce": "Run pnp check research/submissions/mldsa65-mainnet-zdecode-bitunpack-and-norm-check-every-input.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa61c1b753b6Fd9542790f8991fF8f8a93d56173b",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Proved in Lean 4 over EthLib@ffee2219; axioms checked."
+  }
+}
