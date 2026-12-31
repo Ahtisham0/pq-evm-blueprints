@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Casper FFG: exactly which streaks of target quorums advance finality past a given epoch?",
+  "claim": "Fix any EthLib preset, configuration and signature checks. Take any validated Run from a Genesis state built from deposits and any natural number cut. A target epoch passes if some DirectSafety.QuorumCall of this run targets it. The call is on time if it tests the current epoch, and late if it tests the previous epoch. The finalized checkpoint epoch in the last state is strictly greater than cut if and only if some e > cut satisfies one of two conditions. Either e passes on time and e + 1 passes on time or late, or all three targets e, e + 1 and e + 2 pass with any combination of timings. The epochs must be consecutive, not the calls. Two tests at the same boundary can count for different targets.",
+  "novelty": "The current and previous epoch tests read their sources from different fields. For a last target t, split the run just before its late test or just after its current test. Both splits land in epoch t + 1 with the source in the previous justified field. Earlier passes supply bits at that split. A timely pass for t - 1 or any pass for t - 2 also sets a lower bound on the source. This leaves only the source gaps covered by the four rules, even when another rule wins for a newer checkpoint. Conversely, the pinned finalization history supplies three targets for a gap of two. For a gap of one the history alone does not give the timing. Tracing the source back through the rotation to a shorter run rules out a late test as the only pass for that source. This yields a criterion on the tallies of a whole run without assuming that the chosen calls link to each other or prescribing which blocks carry votes. Unlike cross-run state or checkpoint agreement results and two-epoch vote inclusion schedules, this gives an exact iff characterization of the finalized checkpoint epoch on a single validated run from target quorum calls alone.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/DirectSafety/Fields.lean#L991-L1454",
+      "relationship": "finalization_rule_quorums (lines 991-1009) extracts an outgoing call and justification histories from a finalization rule. view_finalized_quorums (lines 1434-1454) extracts untimed incoming, outgoing, and intermediate quorums. This result also recovers the timely test for the first target of a two-target streak and proves that either streak pattern suffices."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L9960-L10496",
+      "relationship": "Covers fixed-timing sufficiency and immediate necessity: advanceSlotAcross_finalizesTwoEpochs in FfgSlotSteps.lean (two consecutive current-target quorums from Altair), advanceSlotAcross_finalizesPreviousPq in LivenessPqLate.lean (three consecutive previous-target quorums at PQ), and Run.finalized_of_included / Run.finalized_previous_eq_currentJustified. Here the streak can mix timings at any fork, the observation can be at any later state, and the threshold has a full converse."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/4482a92364a6192ee024c70bfcbfc1c5fcb8b6cc/research/submissions/gasper-delayed-quorum-recovery.json#L5-L7",
+      "relationship": "Three successive previous epoch passes from Altair give a recovery deadline and a checkpoint with its root. Here the timing can vary by target and the epoch threshold has a converse."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/4482a92364a6192ee024c70bfcbfc1c5fcb8b6cc/research/submissions/pq-evm-ffg-two-boundary-finalization-necessity.json#L5-L6",
+      "relationship": "Two linked weighings that finalize the first epoch immediately require both current tests. A late second pass can also suffice for the threshold at a later state."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/4482a92364a6192ee024c70bfcbfc1c5fcb8b6cc/research/submissions/ethlib-finality-needs-first-quorum.json#L5-L6",
+      "relationship": "A step that newly finalizes the previous epoch needs its checkpoint justified at the start of the epoch. Here the proof finds the actual current test even for a late outgoing call."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/4482a92364a6192ee024c70bfcbfc1c5fcb8b6cc/research/submissions/ethlib-two-agreed-slots-finalize-an-epoch.json#L5-L6",
+      "relationship": "Derives finality from network agreement and vote inclusion. This result tests the tallies on one run rather than proving that a network produces them."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/459e4b1019d24e5fb7eeba51277cb1bc55e61515/EthLib/Consensus/Proofs/DirectSafety/FinalizedState.lean#L294-L331",
+      "relationship": "Proves two runs reaching a finalized epoch from a shared state either share a state at that epoch or yield a drift-adjusted accountability bound, hash evidence or a SHA-256 collision. Orthogonal to characterizing one run's finalized epoch from its target quorum streaks."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/4dd959364b484f273e9c912a660e3bd36f5f0bdc/EthLib/Consensus/Proofs/ForkChoice/FastConfirmation/CheckpointAgreement.lean#L72-L102",
+      "relationship": "Proves quiet, up-to-date honest nodes in the same epoch agree on justified and finalized checkpoints after a bounded network delay, or yield honest collision or direct-safety evidence. Orthogonal to an exact single-run iff characterization of finalized epochs from target quorum calls."
+    }
+  ],
+  "research_direction": "Consensus layer: necessary and sufficient conditions for Casper FFG progress on validated EthLib runs",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "I derived the two patterns by following the source checkpoint and the justification bits through the four EthLib finalization rules. I then proved both directions using the pinned transition and run lemmas."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-ffg-finality-from-quorum-streaks.json",
+    "reproduce": "Check EthLibFfgFinalityFromQuorumStreaks.result with Lean 4.36.0 and EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb using pnp check research/submissions/ethlib-ffg-finality-from-quorum-streaks.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "I derived and formalized the quorum streak criterion for finality with AI assistance."
+  },
+  "limitations": "The test uses the balances returned by EthLib, including the floor of one effective balance increment. It does not infer a fraction of actual signers, prove vote delivery or establish signature authenticity. It determines the finalized epoch on one run, not the checkpoint root or agreement between runs. Genesis need not meet the separate launch check."
+}
