@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib TLS certificate reader accepts a commonName longer than 64 characters (RFC 5280 Appendix A.1)",
+  "claim": "Defect counterexample at a supported public entry point: at EthLib@e01e59681bcd8bafc31f57d379922995829e2a2c, EthLib.Networking.Libp2p.Tls.readCertificate accepts a concrete 177-byte DER v1 certificate whose issuer Name holds one commonName attribute (OID 2.5.4.3) with a UTF8String value of 65 'A' characters, and returns a parsed Certificate with that 78-byte issuer encoding. RFC 5280 Appendix A.1 defines X520CommonName as DirectoryString {ub-common-name} with ub-common-name = 64, so every DirectoryString choice including UTF8String has SIZE (1..64); a 65-character value is outside the type the issuer Name (RFC 5280 §4.1.2.4, X.501 Name) admits. The witness is otherwise well-formed for this reader: serial INTEGER 0, matching inner/outer ecdsa-with-SHA256 AlgorithmIdentifiers, UTCTime validity 2025-01-01, subject CN=a, SPKI and BIT STRING fields; the sole defect is the over-length commonName. Root cause: readName checks each AttributeTypeAndValue only as an OID plus any valid DER value (Der.validate) and never applies the per-attribute-type DirectoryString size bound. Disclosure: pq-evm PR #6645 raised this same root on 2026-12-29 and was closed without queuing because its contributor hit an intake pause (8 consecutive rejections); it was never merit-judged or credited. This is an independent re-derivation (own witness construction and staged proof adapted from our credited #5463 empty-issuer bundle), not a copy of #6645. The proof is staged for external kernel checkers: each parsing stage is a separate declaration proved by decide +kernel on that stage alone, assembled through EthLib's readCertificate_eq_ok_iff. No dependencies.",
+  "novelty": "No open pq-evm PR claims commonName length (searched 2026-12-29: only closed cap-paused #6645, disclosed above). Closest credited work is distinct in clause and field: #5463 empty issuer (§4.1.2.4 non-emptiness, ours, 900), #6381 commonName with BOOLEAN value (value-type, not SIZE bound), #6607 duplicate organizationName in one RDN (X.501 §9.3 uniqueness). Open #6613 countryName three-character PrintableString concerns a different attribute and bound (ub-country-name = 2); open #6633 serialNumber over 20 octets is §4.1.2.2. None states the ub-common-name = 64 SIZE (1..64) violation or gives this witness. Upstream EthLib issue/PR search for commonName length returned no matching open item (read-only check 2026-12-29).",
+  "prior_art": [
+    {
+      "reference": "RFC 5280 Appendix A.1 (X520CommonName, ub-common-name = 64) and §4.1.2.4: https://www.rfc-editor.org/rfc/rfc5280#appendix-A.1",
+      "relationship": "Normative type definition contradicted: DirectoryString SIZE (1..64); witness value has 65 characters."
+    },
+    {
+      "reference": "ethereum/EthLib@e01e59681bcd8bafc31f57d379922995829e2a2c EthLib/Networking/Libp2p/Tls.lean readName/readCertificate",
+      "relationship": "Pinned code under test: readName accepts OID plus any valid DER value, with no per-attribute size check."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints #6645 (closed without queuing, intake pause, never merit-judged)",
+      "relationship": "Prior attempt at same root, disclosed; this submission is an independent re-derivation with own witness/proof."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints #6381 (merged, commonName BOOLEAN value), #6607 (merged, duplicate organizationName), #6613 (open, countryName length)",
+      "relationship": "Closest credited/open Name-attribute work; different clauses/fields/bounds, none subsumes ub-common-name SIZE."
+    }
+  ],
+  "research_direction": "EthLib spec-defect hunting: normative RFC/EIP clauses vs exported entry points",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://www.rfc-editor.org/rfc/rfc5280#appendix-A.1",
+        "title": "RFC 5280 Appendix A.1",
+        "authors": [
+          "D. Cooper",
+          "S. Santesson",
+          "S. Farrell",
+          "S. Boeyen",
+          "R. Housley",
+          "W. Polk"
+        ],
+        "relationship": "Defines X520CommonName SIZE (1..64) contradicted by the 65-character witness value.",
+        "priority_evidence": "RFC 5280 published May 2008, before pinned EthLib reader."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Networking/Libp2p/Tls.lean",
+        "title": "EthLib TLS certificate reader at pin",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "readName accepts any valid DER attribute value without DirectoryString size bounds.",
+        "priority_evidence": "Pinned source read 2026-12-29."
+      }
+    ],
+    "discovery_basis": "Same-hour mechanical-salvage scan 2026-12-29: #6645 closed without queuing (contributor intake pause, never merit-judged); root re-derived independently from pinned readName source (OID plus any valid DER value, no DirectoryString size bound) with own 177-byte witness verified by openssl asn1parse (commonName UTF8STRING length 65). Collision checks same day: open pq-evm commonName search (only open #6613 countryName), credited #6381/#6607, upstream EthLib search no match. Search limits: title/keyword level."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-tls-common-name-over-64.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/ethlib-tls-common-name-over-64.json --lean; witness DER independently parsed with openssl asn1parse (commonName UTF8STRING length 65)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xEC60Dc4dEf2b229B73853C17ba0B3e62A5559FA1",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Independent re-derivation of the cap-closed #6645 root (disclosed, never merit-judged): constructed own 177-byte witness, staged decide+kernel proof adapted from our credited #5463 bundle, verified compile and gates locally."
+  },
+  "limitations": "Scope is the certificate reader entry point: this does not claim authenticate/authenticatePeer accept this exact witness (host-key extension, validity and self-signature are separate checks), and does not provide the fix. The natural fix is a per-attribute DirectoryString size check in readName (commonName SIZE (1..64) here), preserving legitimately empty subject names. Related Name-attribute defects (#6381, #6607 credited; #6613, #6633 open) are distinct clauses/fields as disclosed; if the jury deems ub-common-name size the same root as a credited sibling, this should earn nothing."
+}
