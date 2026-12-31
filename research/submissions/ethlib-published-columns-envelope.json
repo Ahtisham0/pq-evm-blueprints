@@ -1,0 +1,93 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "When a PeerDAS publication preserves the Gloas payload result",
+  "claim": "For a known block with blobs on mainnet, minimal, Sepolia or Hoodi, compare the full rebuild with the sender's publications. Every sampled or prior request needs a nonempty row list, an index below 128, a sender subscription to that index and an unseen block-index key. If all pass, onExecutionPayloadEnvelope returns the identical store or error and cannot report columnsUnavailable. Otherwise it reports columnsUnavailable before checking validity.",
+  "novelty": "Derives four causes of missing data from the sampling adjustment, rebuild and gossip import. Separates gaps in the build from publication losses even when the original call fails. Reordering, repetition and unrelated columns do not matter.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6910",
+      "relationship": "Successful senders from empty caches. Here caches are arbitrary and the full handler may fail."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6612",
+      "relationship": "Our earlier subnet plan. This result uses existing operations throughout."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/7165",
+      "relationship": "Gives an import formula without the receiving handler."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3916",
+      "relationship": "Layout and sample counts without publication."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3782",
+      "relationship": "Explains an invalid body. Missing data can take priority."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/Handlers.lean#L3383-L3403",
+      "relationship": "Assumes a missing column. Here its absence is derived in both directions."
+    }
+  ],
+  "research_direction": "Determine when a receiver's Gloas envelope check loses a PeerDAS column.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/ForkChoice/Handlers.lean#L972-L996",
+        "title": "The Gloas envelope handler",
+        "relationship": "Checks availability before validating the envelope.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib ffee2219."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Gossip/CrossSeed.lean#L125-L239",
+        "title": "Import of locally built columns",
+        "relationship": "Reuses both publication membership lemmas.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib ffee2219."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/DataAvailability/Column.lean#L338-L423",
+        "title": "Building the columns of one block",
+        "relationship": "Defines the rebuild and the case of zero rows.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib ffee2219."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/pull/7727#issuecomment-8234491791",
+        "title": "Review of the earlier subnet plan",
+        "relationship": "Suggested linking real sampling to gossip.",
+        "authors": [
+          "tcoratger"
+        ],
+        "priority_evidence": "Public review on 30 December 2026."
+      }
+    ],
+    "discovery_basis": "Followed EthLib review #7727 through sampling, gossip and fork choice. Compared related Blueprints and EthLib proofs."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-published-columns-envelope.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-published-columns-envelope.json --lean in the pinned Blueprints environment. Inspect EthLib.Consensus.Store.onExecutionPayloadEnvelope_of_published_columns and its helper proofs in the artifact."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "Codex derived and checked the proof for evgk and tested both EthLib revisions."
+  },
+  "limitations": "Assumes a successful rebuild from this root, import and sampling. Both sources answer. At requested indices the second contains exactly the published sidecars. No delivery or validity guarantee. Equal errors alone do not imply coverage."
+}
