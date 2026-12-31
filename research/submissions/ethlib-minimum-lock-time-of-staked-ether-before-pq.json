@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Before the PQ fork new stake cannot leave for 522 epochs (55 hours) by any exit route, 266 if ejected, and no block pays it below 32 ETH until then",
+  "claim": "Over pinned EthLib@ffee2219, mainnet preset, any config with a positive withdrawal delay and any signature checks. Take a run of slots and blocks from a genesis state to x, and on from x to y, where y is at any fork before PQ. If y is at Gloas or later, its registry is within the limit of 2^40; before Gloas its type has this limit. Take any validator of y, slashed or not. StakeLock.result says how long its stake cannot leave. Let now and start be the epochs of y and x, service the config value SHARD_COMMITTEE_PERIOD, lookahead MAX_SEED_LOOKAHEAD, delay MIN_VALIDATOR_WITHDRAWABILITY_DELAY, and penalty EPOCHS_PER_SLASHINGS_VECTOR. Let short = lookahead + 1 + (lookahead + 1) + delay and long = min(lookahead + 1 + service + (lookahead + 1) + delay, penalty). A run ejects the validator if some slot of the run starts with it active, with no exit, and with an effective balance of at most EJECTION_BALANCE. The stake is locked at y if (i) the epoch of y is before its withdrawable epoch, and (ii) each block between x and y that pays the validator a withdrawal leaves it at least 32 ETH of its balance after the header step of that block. (1) If the validator has no activation at x (it waits in the queue, or it is not in the registry yet), its stake is locked at y whenever now < start + short, and, if the run from x to y does not eject it, whenever now < start + long. On mainnet these are 266 and 522 epochs, 28.4 and 55.7 hours at 384 seconds each. (2) If the validator is active at x in the epoch of x and now <= start + delay (256 epochs, 27.3 hours), then at y its stake is locked, and it has been slashed or can still be slashed, whatever it or its owner asked for, also if it is ejected. (3) If the run from genesis to y does not eject the validator, it is not slashed and its exit is assigned, then activation + service + lookahead < exit, and the withdrawable epoch is exactly exit + delay. So voluntary exits, withdrawal requests, consolidations, slashings and the upgrades from Phase 0 to Heze give no faster way out; only an ejection shortens the lock, and not below short. (4) For the mainnet config, short, long and delay are 266, 522 and 256.",
+  "novelty": "A stake that could leave right after a vote could not be punished. The library has pieces of this lock: each request handler checks its own waiting time, and from genesis the withdrawable epoch is the exit plus the delay. No theorem or credited record says how soon after joining a stake can leave on a run, over all routes, or that payments cannot take it out before. New in the proof: (a) one invariant for all exits (Served, Keeps): an exit belongs to a slashed validator, to one ejected at the start of a slot, or comes after the service and the lookahead. It holds for every operation, epoch stage and upgrade before PQ and over runs (keeps_processBlock, keeps_slot, keeps_run). (b) Ejections are traced to the state before the slot. Before Electra the registry update is a pass and then activations from a queue, so activity has to be kept across writes of one pass (Pass, registry_exits). (c) A validator with no activation at x, even one that joins later, activates after the lookahead (activates_later), and if it is slashed on the way it waits the whole penalty period (slashed_waits). (d) A floor under payments: builder payments, queued partial withdrawals and the sweep are taken together, and a validator that may not withdraw keeps 32 ETH after each payload (leaves_all, payment_floor). (e) From Gloas the requests of the parent payload run before the withdrawals of the block. They open no withdrawal at its epoch (opensLater_headed), and a stake locked at the end was locked on its way (stays_back), so the floor holds for each block (run_floor). Nearest credited: #5873 (one block before Gloas) and #4897 (runs from PQ) give the reasons for an exit, with no time. #5882 bounds how late a withdrawable validator is paid; this bounds how early. #4952 has the slashable half of part (2) inside a theorem on one attester slashing; part (1), the payments and part (3) are not in it. Searched on 2026-12-31: 839 open PRs, all verdict titles, 1,786 merged records.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/ActivationExitOrder.lean",
+      "relationship": "Used: Run.exit_withdrawable_delay and Run.withdrawable_eq_exit_delay (exit to withdrawable) and Run.exit_activation_gap (an exit is at least 1 + lookahead after activation). They do not mention the service period, the reason of an exit or payments. #1061 (credited) gives the wait from exit to withdrawal across the PQ upgrade. The private proofs of this file for each operation were the model for the new invariant."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/ExitProvenancePq.lean",
+      "relationship": "Run.pq_exit_provenance, like the credited #4897, gives the reasons of an exit on runs that start at PQ (slashing, ejection, request), without a time. Here the forks before PQ, where voluntary exits, consolidations and the registry update of Phase 0 to Deneb have to be covered, and the time. Not used."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/SlashedExit.lean",
+      "relationship": "Used: what one slashing does to the withdrawable epoch of a validator already in the registry, along a run. Run.retired_validator (RetiredValidator.lean) and activeKept_of_chainSteps (ActiveKept.lean) are used too. New here: validators that join on the way, and the join with the other exits."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/WithdrawalAmounts.lean",
+      "relationship": "Used: what the partial withdrawals and the sweep of one payload pay. The floor over all parts of a payload, and over the blocks of a run, is new."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5873",
+      "relationship": "Credited: in one block before Gloas, an exit needs a signature, a request of the owner or proof of an offence. Here runs instead of a block, ejections in the epoch step, Gloas and Heze, and the time that every exit has to wait. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5882",
+      "relationship": "Credited: a validator that may withdraw is paid its whole balance within a bounded number of blocks. That is the latest payment, this is the earliest. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4952",
+      "relationship": "Credited, nearest to the slashable half of part (2): for one attester slashing in a later block, a validator with no exit stays slashable for 260 epochs. It says nothing on payments, on validators that are not active yet, or on the service period. #4962 and #6535 (credited) are on single exits, and #5068 (rejected) restated the slashable window as a definition. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/706",
+      "relationship": "Credited: the exact result of one withdrawal request, whose queued amounts leave the activation balance at that time. Here the payments of all blocks of a run, the sweep included. #5666 and #5703 (credited) bound how much stake leaves the active set over a window, not how long one stake is held. Not used."
+    }
+  ],
+  "research_direction": "EthLib consensus: how long staked ether is locked and open to punishment",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Asked on 2026-12-30 how soon after joining a staker can take its ether out again. EthLib checks the waiting times in each handler; no theorem or credited record joins them over a run, with slashings, ejections and payments."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-minimum-lock-time-of-staked-ether-before-pq.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/ethlib-minimum-lock-time-of-staked-ether-before-pq.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3650f0ff52210b9199b7d96e92F9D39F85f415dE",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "claude-code",
+      "model": "claude-opus-5-6"
+    },
+    "contributions": "The Lean statement and the proof were produced by the claude-opus-5-6 agent in Claude Code; the contributor directed the work."
+  },
+  "limitations": "An ejection is named, not excluded: it needs an effective balance of at most 16 ETH on mainnet, and then only the 266 epochs are proved. The floor of 32 ETH speaks of withdrawals that blocks pay out. Penalties can lower a balance below it; then blocks pay the validator nothing. A validator with compounding credentials and up to 2,048 ETH can be paid down to 32 ETH within this time by partial withdrawals asked for earlier, so part (2) keeps the validator within reach of a slashing but not all of its stake in place. The balance in the floor is read after the header step of the block. From Gloas the requests of the parent payload run before that and can move excess balance to the deposit queue, and the upgrade to Electra moves the whole balance of waiting validators there; the ether stays in the protocol, and this is not counted as a payment. A consolidation moves the balance to another validator once the source may withdraw. This is not a withdrawal, and the lock of the target says nothing on the source. The run ends before PQ. The upgrade to PQ makes validators without a PQ registration exit at the fork epoch, so the times do not hold across it. The times are lower bounds. That a run reaches them is not shown, and in practice the queues make both waits longer. The time in part (1) counts from a state in which the validator has no activation, not from the deposit on the execution layer. No run is constructed: the theorem holds for every run that meets the premises and does not say that one exists. The result is about the EthLib model; that clients agree with it is not proved here."
+}
