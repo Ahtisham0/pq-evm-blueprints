@@ -1,0 +1,52 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Three checks decide redelivery of accepted light client updates after rotations and timeouts",
+  "claim": "Fix any preset, fork, configuration, signature checks and genesis validators root. From any initial store, suppose a finite history of processLightClientUpdate calls and processLightClientStoreForceUpdate timeout checks succeeds. Call the resulting store the tip. Retry any list of updates that occurred as ordinary calls in that history. The list may omit, reorder or repeat updates. Each retry has its own clock slot, which need not match the original one.\n\nFor any proposed triple, processing the retries in sequence from the tip succeeds with that finalized header, current sync committee and next sync committee if and only if the triple equals the one at the tip and every retry passes three tests against that same tip. Here the tip period is the sync committee period of its finalized slot.\n\n1. The signature slot is at or before the retry clock slot.\n2. The attested slot is later than the finalized slot at the tip. Alternatively, the tip lacks the next committee, the update has a next committee branch and the attested slot is in the tip period.\n3. If the update has that branch, the tip knows the next committee and the attested slot is in the tip period, the committee in the update equals the known one.",
+  "novelty": "An earlier acceptance does not guarantee that the same update remains relevant. Conversely, the three tests do not mention the signature period or signing keys. The proof tracks agreement on overlapping committee periods through ordinary and forced updates. Relevance puts the tip period at or below the signature period. Even when the original next committee has become current, the retry therefore selects the same keys. The original branch and aggregate checks suffice.\n\nAcceptance alone does not explain why all retries can use one fixed store for the tests. With two thirds participation, the first processing already brought the finalized slot at least as far as the update. A retry that could write a missing next committee must have written that value on the original call, either directly or on rotation. Its absence in the same period forces the value to be the empty committee. This rules out a change to any of the three fields and lets the argument iterate.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/SOUNDNESS.md#L8241-L8273",
+      "relationship": "The light client account covers slot monotonicity and the success conditions for one step. It does not decide whether old updates pass again after further steps."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/LightClient/Sync.lean",
+      "relationship": "The proof uses the single-call equations for validation, processing, application and timeout checks. The equivalence between successful processing and validation lets the retry test cover the actual store transition."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Base/Proofs/MapM.lean#L784-L800",
+      "relationship": "The generic foldlM_ok_steps lemma locates the original successful call for each retry. It requires a transitive relation preserved by both kinds of step."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/2700c23fc7d886788c5dfc0ce94a7ce563e856d5/research/submissions/committee-route.json",
+      "relationship": "Committee provenance traces installations back to receipts from a bootstrap. It does not classify which receipts the later store accepts again or what reprocessing them preserves."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/2700c23fc7d886788c5dfc0ce94a7ce563e856d5/research/submissions/light-client-four-receipt-store-replay.json",
+      "relationship": "A short sublist reproduces the full store from the original start within one finalized period. Redelivery starts at the end of a mixed history and tests an arbitrary batch that may fail."
+    },
+    {
+      "reference": "https://github.com/playfaculty/pq-evm-blueprints/blob/631dece51d90622445eae29ae8d379180e1c77a3/research/submissions/ethlib-light-client-shortest-committee-replay.json",
+      "relationship": "The shortest replay rebuilds earlier validation contexts from a bootstrap using ordinary calls. Here the later store is fixed, timeout checks can intervene and the retries run in sequence."
+    }
+  ],
+  "research_direction": "Consensus layer: exact acceptance and preservation of finalized state on light client redelivery",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "The question came from comparing the store fields that validation reads with those that ordinary and forced updates write. I checked the pinned EthLib light client proofs and related research records on committee provenance and replay. This was not an exhaustive literature search. The proof uses no research artifact as a dependency."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/light-client-redelivery-after-timeouts.json",
+    "reproduce": "Run pnp check research/submissions/light-client-redelivery-after-timeouts.json --lean with the pinned verifier and inspect theorem result."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "I refined the Lean proof of the redelivery criterion, checked the committee rotation and empty committee cases against EthLib, and prepared the submission with AI assistance."
+  },
+  "limitations": "Only ordinary updates from a successful history qualify. The retry list has no timeout checks or fork upgrades. The clock readings need not be ordered. The theorem does not assert that the optimistic header, participant counts or cached best update stay fixed. It neither identifies the first error nor justifies dropping duplicates when the rest of the store matters."
+}
