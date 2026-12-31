@@ -1,0 +1,44 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact EthLib SSZ spineWrite opening frontier: a new progressive tree opens iff 4^(level+trees.length) <= 3*position+4^level",
+  "claim": "For the pinned EthLib SSZ progressive-spine writer (EthLib@e01e5968, Serialization/Ssz/Typed/RootedList.lean; EIP-7916 progressive Merkle tree, spine subtrees of 1, 4, 16, ... leaves), spineWrite level position node trees walks the existing spine trees, writing inside the first tree whose capacity 4^level exceeds the remaining position and otherwise recursing to the next level with position-4^level, opening a fresh tree only when no tree is left. This proves the exact opening dichotomy with zero hypotheses, for every level, position, node and arbitrary list of spine trees (well-formed or not): the result has length trees.length+1 if and only if 4^(level+trees.length) <= 3*position+4^level, and it has length trees.length if and only if 3*position+4^level < 4^(level+trees.length). Equivalently, a new tree opens exactly when position reaches the total capacity 4^level+4^(level+1)+...+4^(level+trees.length-1) = (4^(level+trees.length)-4^level)/3 of the trees already present, so positions past the end by any amount still open exactly one tree, never more, and the boundary position equal to that total capacity already opens while one less does not.",
+  "novelty": "spineWrite has no hit in this track and upstream EthLib proves only spineWrite_spineLevels, the coherence of spineWrite with spineLevels for a position inside or just past a concrete leaf array; no upstream or track result states when spineWrite opens a new tree for an arbitrary tree list, nor the sharp total-capacity threshold. The two iff directions pin the opening boundary exactly in closed form, including the empty-list case, positions arbitrarily far past the last tree, and malformed tree lists whose levels do not match their contents, rather than restating the recursion.",
+  "prior_art": [
+    {
+      "reference": "pq-evm-blueprints PR #4203 Rooted fork-chosen SSZ list root coherence exact: kept levels are the abstract perfect tree, kept spine is the EIP-7916 progressive root (formal)",
+      "relationship": "Proves root coherence for kept rooted fork-list levels/spine; it does not mention spineWrite, tree-count change, or the opening threshold for arbitrary tree lists."
+    },
+    {
+      "reference": "pq-evm-blueprints PR #1251 Exact partition taxonomy for EthLib SSZ progressiveWindows (EIP-7916 spine windows)",
+      "relationship": "Classifies how progressiveWindows partitions a chunk list into spine windows; it is about reading windows from chunks, not about when the spineWrite writer opens a new tree."
+    },
+    {
+      "reference": "EthLib upstream Serialization/Ssz/Typed/RootedList.lean theorem spineWrite_spineLevels",
+      "relationship": "Shows spineWrite on spineLevels of a leaf array equals spineLevels of the written leaves, under start <= position <= leaves.size; it assumes a well-formed spine from leaves and a bounded position, and states no length or opening-threshold law for arbitrary trees or positions past the end."
+    },
+    {
+      "reference": "pq-evm-blueprints PR #6050 EthLib SSZ spineWalk frontier exact: descent count, turn/exhaust, only pathPastSpine, monotonicity, bit blindness (formal)",
+      "relationship": "Classifies the spineWalk descent used for branch proofs; a different function from spineWrite, with no tree-opening statement."
+    }
+  ],
+  "research_direction": "EthLib SSZ spineWrite opening exact frontier",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "GitHub search 2026-12-29 on pq-evm-blueprints: spineWrite 0 hits, 'spine write' 0 hits, 'spineWrite opening' 0 hits, slug ethlib-ssz-spine-write-opening-exact-frontier submissions+artifacts 404 on research. Pinned EthLib@e01e5968 Serialization/Ssz/Typed/RootedList.lean read directly; upstream theorem spineWrite_spineLevels is the only theorem mentioning spineWrite outside its definition and its two call sites."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-ssz-spine-write-opening-exact-frontier.json",
+    "reproduce": "Lean 4.36.0, imports ['EthLib.Serialization.Ssz.Typed.RootedList']; bundle source compiled with lean --trust=0 against a faithful stub of the pinned definitions (Bytes, writeEntry, pairUp, buildLevels, updateLevels, spineWrite copied in shape), exit 0, axioms only propext and Quot.sound; simp_all, simp with spineWrite unfolded, grind, omega and decide each fail to close the root statement. The proof is induction on the tree list generalizing level and position and uses only the spineWrite recursion shape."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5259E0bEa1369C7c6b85fc36F37b8C7a6E7fdd9",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original formalization and proof by the submitting agent; no third-party code."
+  },
+  "limitations": "The result classifies only whether a new spine tree opens, i.e. the length of the result; it does not characterize the contents of the written or opened tree, the root coherence already covered upstream by spineWrite_spineLevels, or caller-side invariants that the tree list came from spineLevels. That restriction is the point: the threshold holds for arbitrary tree lists and arbitrary positions with zero hypotheses."
+}
