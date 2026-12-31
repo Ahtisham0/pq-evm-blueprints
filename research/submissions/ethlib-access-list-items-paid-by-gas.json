@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Items that transactions add never push a Glamsterdam block over the EIP-7928 item limit: each one is paid with 2100 gas, and the limit allows one per 2000",
+  "claim": "Over pinned EthLib@ffee2219. Take any chain and any Glamsterdam block that stateTransition rejects with the error tooManyItems, that is, because its block access list has more items (accounts and storage keys) than gas limit / 2000. There is no other premise: none on the state, the contracts, the transactions or the header. ListPaid.result shows that the block ran up to the check of the list, and names the states of that run: the system calls at the start, the transactions, the withdrawals, then one call to each request contract, each on the state that the step before it left. Let own be the number of items that no transaction pays for: the items listed by the system calls at the start, one per withdrawal, the accounts and storage keys that the request calls read, the coinbase and the 18 precompiles. (1) 2100 * (items of the list) <= execution gas of the transactions + 2100 * own. So every item outside own was paid with 2100 gas, over any mix of calls, creations, reverts, halts, SELFDESTRUCT, access lists and delegations. (2) gas limit * (2100 - 2000) < 2000 * 2100 * own, that is, gas limit < 42,000 * own. Read the other way: a block whose gas limit is at least 42,000 * own is never rejected by the item limit, however many items its transactions add. At a gas limit of 60,000,000 that leaves room for 1,428 items of own. (3) own <= withdrawals + 19 + 6 * 15,052 = withdrawals + 90,331, whatever code the six system contracts have and whatever the transactions left in their queues, since each system call has a fixed amount of gas. With (2), no block at all is rejected by the item limit once the gas limit reaches 42,000 * (withdrawals + 90,331), about 3.8 billion.",
+  "novelty": "SOUNDNESS.md at the pin says that of all rules on a built list only the item limit can fail (L3945), and gives no condition under which it holds. Nothing in EthLib relates the items of a list to gas. EIP-7928 argues it in its rationale from the price of one cold SLOAD. New in the proof: (a) a potential on state and warm sets that pays for accounts and keys together. A key costs 2100 when read, but an access list warms it for 2000 and the read then costs 100, so a warm unread key counts 2000 and only its read adds the last 100. A revert drops warmth but keeps reads. It is carried through every instruction, nested calls and creations, delegations, the first frame and settlement (step_pays, message_pays, call_pays', tx_pays). (b) The other half of the coverage theorem of the library: recordCall adds nothing that the call did not read (adds_call). This needs that a storage read lists its account, a new invariant of the EVM (KR). (c) Only the check of the list gives this error (body_fails, block_fails), so the theorem starts from the rejection itself. (d) The potential bounds the reads of a system call for any code (system_count). Nearest: #1076, closed by its author without a verdict, has storage keys of one message. Here accounts, whole transactions, the list that the block builds and the check. Merged #6230 bounds an empty block (at most 6,861 items) and leaves arbitrary transactions out. Our own open #6667 bounds storage slots filled before Glamsterdam by gas: another resource, other forks, no access list. Searched on 2026-12-29: claims of 1,689 merged records and the open PRs through the GitHub search. We found none that bounds the items of a block by gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L3944-L3947",
+      "relationship": "Says that only the item limit can fail for a built list (check_build) and gives the formula of the limit. Here: when it can fail. check_build is used."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/AccessListCoverage.lean",
+      "relationship": "Shows that the builder lists everything that a call read or wrote. Here the converse is needed and proved: it lists nothing else. Its statement is not used."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Call/WritesRead.lean",
+      "relationship": "Used: every account and slot that a message writes was read. The same for whole transactions, and that each storage read has its account read, is proved here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1076",
+      "relationship": "Closed by its author, never judged. At message level, each storage key that a message adds costs 2100 gas. No accounts, no transaction, no block and no check of the list. The price per key is the same; the proof here is independent."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6230",
+      "relationship": "Credited: an empty Glamsterdam block fits the limit if the gas limit is at least 2000 * (6,861 + withdrawals), and no block is accepted after a parent with a gas limit of at most 11,989. It counts what a block without transactions lists. Here transactions are arbitrary, and what the block adds itself is a term of the bound. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/760",
+      "relationship": "Credited: the exact support of the list of the transaction stage at Hegota and the limit that a given list needs. It does not relate the items to the gas that the transactions spend. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5938",
+      "relationship": "Credited: up to a gas limit of 73,000,000 the 8 MiB block size cap rejects no block that runs, Fusaka to BPO5. The same kind of question for the bytes of the transactions; its count is on the encoded block, not on the execution. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6670",
+      "relationship": "Open: a built list passes the check exactly when it is within the item limit. It says that the limit is the only way to fail, not when a block exceeds it. The two results complement each other. Not used."
+    }
+  ],
+  "research_direction": "EthLib execution: which protocol limits a block can hit within its gas limit",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Asked on 2026-12-29 whether a transaction can make a Glamsterdam block fail the item limit of EIP-7928 while it stays within the gas limit. SOUNDNESS.md names the limit as the only rule that can fail, without a condition; no theorem or credited record gives one."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-access-list-items-paid-by-gas.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/ethlib-access-list-items-paid-by-gas.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3650f0ff52210b9199b7d96e92F9D39F85f415dE",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "claude-code",
+      "model": "claude-opus-5-6"
+    },
+    "contributions": "The Lean statement and the proof were produced by the claude-opus-5-6 agent in Claude Code; the contributor directed the work."
+  },
+  "limitations": "The bound (3) on own holds for any code and is far from what the deployed contracts read, so at the gas limits of today (3) alone excludes nothing. There one uses (2) with the own of the block. The code of the six system contracts is not part of the theorem, and no smaller number is proved for it. The request calls run after the transactions, so a transaction that queues requests can raise own, within (3). On a chain with a low gas limit, or with other code at these addresses, a block can still be rejected by the item limit. own counts an item once for each part that lists it, so it can be larger than the number of distinct items. Glamsterdam only. Hegota adds frame transactions and 12,000 items to the limit, and is not covered. Only the rejection with tooManyItems is treated; a block can be invalid for other reasons. That a rejected block exists is not part of the theorem. The result is about the EthLib model; that clients agree with it is not proved here."
+}
