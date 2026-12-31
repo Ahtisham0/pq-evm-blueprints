@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "One EthLib opcode trace of a block serves all sixteen field selections at the same step limit",
+  "claim": "Mask.project, EthLib e01e5968. For any chain, fork, block and TraceConfig, run traceBlock with the requested limit and all optional fields on. Map over the successful answer, preserving transaction order and all transaction fields, and over each entry in each structLogs array, setting only unwanted fields to none: stack if disableStack, storage if disableStorage, memory unless enableMemory, returnData unless enableReturnData. This equals traceBlock with the requested config, as an Except value. In particular the error, if any, is unchanged. No validity or success premise, no restriction on limit (zero included).",
+  "novelty": "This lets a block trace service share the expensive run across callers without simulating the storage-disabled observer a second time. Turning storage off is not just formatting: the recorder stops maintaining its per-account slot history. A projection of live observer states must erase that history but not the caller refunds or the authorization refund, and preserve array size for the step gate. It commutes with every EVM event and authorization update. A second invariant through the indexed transaction fold relates the evolving body, the accumulated arrays and both failure paths. The result is an exact transformation on the returned block trace itself, not a count or a statement that certain fields are absent.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Rpc/Trace.lean#L322",
+      "relationship": "Defines stateful slot retention, refunds and optional fields; traceBlock uses this observer once per traced transaction."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Rpc/Trace.lean#L367",
+      "relationship": "Uses processTransactionWith_map for an unbounded step count. Also gives local slot properties for disabled storage and a transaction-at-index result. This proof instead maps observer to observer and carries the map through the whole block."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/7557",
+      "relationship": "Newer upstream work varies the limit for traceRun. Here the limit stays fixed and field choices vary, including changes to slot state, up to the block result. No use of that proof."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1600",
+      "relationship": "JSON field omission, not equality of two executions with different observer states."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4689",
+      "relationship": "Agreement between block and transaction methods, not between field selections."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6236",
+      "relationship": "Closed: EIP-3155 and opcode JSON for a shared step, not transport of whole block results between configurations."
+    }
+  ],
+  "research_direction": "Sharing block execution across field selections of the Ethereum JSON-RPC opcode logger",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Disabling storage changes the live list of slots, unlike the other field switches. Mapping both the slot history and the saved entries allows a single full-field observer to simulate each configuration throughout block tracing."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/opcode-trace-block-field-projection.json",
+    "reproduce": "pnp check research/submissions/opcode-trace-block-field-projection.json --lean. "
+  },
+  "dependencies": [],
+  "attribution": {
+    "agent": {
+      "model": "openai/gpt-6.3-astra",
+      "harness": "openclaw"
+    },
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "The author used an OpenClaw AI coding agent to construct and prove the observer and block-fold invariants and run local checks."
+  },
+  "limitations": "Typed traceBlock results only, not serialized responses, the call-tree tracer or EIP-3155. Both runs have identical block context and the same per-transaction limit. No time or memory bound and no converse about recovering omitted fields."
+}
