@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact EthLib precompile success cap: price at most gas, output at most 256 bytes outside IDENTITY/MODEXP (formal)",
+  "claim": "A caller budgeting gas and return-data memory for any precompile call gets a single exact cap from success alone: whenever pinned EthLib Precompiles.run returns ok, the charged price exists and is at most the gas supplied, and the output is at most 256 bytes unless the address is IDENTITY (0x04) or MODEXP (0x05), the only two precompiles whose output can grow with the input. For pinned EthLib at e01e5968, Contribution.result states over EthLib.Execution.Evm.Precompiles.run and price, for every fork, address, data and gas: (1) run ok implies there is a price p with price = some p and p at most gas, so a successful call never succeeds underpriced and the price a caller must budget is exactly bounded by the gas that succeeded; (2) run ok implies out.size at most 256 or address is 0x04 or 0x05, so every other precompile, from ECRECOVER through the BLS12-381 entries to P256VERIFY, fits a fixed 256-byte return buffer; (3) at 0x04 a successful output equals the input data exactly; (4) at 0x05 a successful output size equals the modulus length read from the input header; (5) from Fusaka on, a successful 0x05 output is at most 1024 bytes, the EIP-7823 length cap reaching the return data; (6) the 0x04 exception is necessary and attained at every size: for every n there are data of size n, gas equal to the quoted price, and a successful Frontier IDENTITY output of size n, so no fixed cap can replace the exception. Zero self-defined constants appear in the statement; it is stated directly over pinned EthLib declarations. Axioms: propext, Classical.choice, Quot.sound.",
+  "novelty": "New cross-address success cap for the whole pinned precompile table: one statement over Precompiles.run/price giving the price bound, the 256-byte output cap with exactly the IDENTITY and MODEXP exceptions, the two exception laws, the Fusaka 1024-byte MODEXP return cap, and attainment of the IDENTITY exception at every size. Three-gate collision check on 2026-12-29: (1) credited research-branch slugs, 1,688 at head 73b5578b, contain no cross-address run/price output-cap slug and not the proposed slug; nearest credited precompile-dispatch-modexp (PR #1144, merged) classifies MODEXP at 0x05 alone, precompile-dispatch-blake2f is single-address, and the MODEXP repricing/monotonicity records price MODEXP without bounding return data across the table. (2) pnp bricks symbol searches for Precompiles.run and Precompiles.price return no matching brick, and the modexp query returns only repricing bricks. (3) GitHub open+closed PR search for precompile price/output, MODEXP output size and IDENTITY, nearest read in the original: open #1431 classifies SHA-256, RIPEMD-160 and IDENTITY jointly, open #1418 proves MODEXP compute output value and size, closed #2472 classifies table-entry activation and run/price presence without success output bounds, closed #2628/#3321 classify the EL export entries, and closed #1383 gives a processMessage iff in terms of run/price without bounding successful output; none states success at an arbitrary address bounding price by gas with a 256-byte output cap outside 0x04/0x05, the Fusaka return cap as a success consequence, or attainment showing the IDENTITY exception cannot be removed. Upstream EthLib proves run_ok_price and per-precompile size lemmas but no cross-address cap; the new step composes all eighteen dispatch entries into the single budgeting law a caller consumes, exceptions proved necessary, not merely sufficient.",
+  "prior_art": [
+    {
+      "reference": "https://eips.ethereum.org/EIPS/eip-2537",
+      "relationship": "EIP-2537 defines the BLS12-381 precompiles at 0x0b-0x11 with fixed-size outputs, the largest being the 256-byte G2 encodings; this record proves 256 bytes bounds every successful precompile output outside IDENTITY and MODEXP, across all forks and addresses."
+    },
+    {
+      "reference": "https://eips.ethereum.org/EIPS/eip-7823",
+      "relationship": "EIP-7823 caps MODEXP base, exponent and modulus lengths at 1024 bytes from Fusaka; this record proves the cap reaches successful return data, out.size at most 1024 at 0x05 from Fusaka, as one clause of the cross-address success cap."
+    },
+    {
+      "reference": "https://eips.ethereum.org/EIPS/eip-198",
+      "relationship": "EIP-198 defines MODEXP returning a value padded to the modulus length; this record proves successful 0x05 output size equals the header modulus length inside the table-wide cap, and that 0x05 is one of only two exceptions to the 256-byte bound."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1144",
+      "relationship": "Credited precompile-dispatch-modexp classifies MODEXP dispatch at 0x05 alone, including output size and Fusaka caps; this record bounds price and output at every address from success alone and proves the IDENTITY exception attained at every size, which a single-address dispatch does not state."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1431",
+      "relationship": "Open joint classification of SHA-256, RIPEMD-160 and IDENTITY prices and outputs at three Frontier addresses; this record covers all eighteen addresses at every fork and identifies 0x04 and 0x05 as the only exceptions to a fixed 256-byte return cap."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1418",
+      "relationship": "Open MODEXP output value and byte-layout classification, including output size equals modulus length for the compute function; this record states the size law for successful dispatch at 0x05 together with the price bound and output cap at every other address."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2472",
+      "relationship": "Closed exact classification of the precompile table entry: activation forks and run/price presence together; this record starts where presence ends, bounding the price charged and the bytes returned when a run actually succeeds."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1383",
+      "relationship": "Closed generic precompile processMessage iff over all eighteen addresses in terms of run/price, without bounding successful output size; this record supplies exactly that missing budgeting consequence, the 256-byte cap outside 0x04/0x05 with the exception attained."
+    }
+  ],
+  "research_direction": "EVM precompile dispatch over pinned EthLib: exact gas and return-data budgeting caps from successful Precompiles.run across all eighteen addresses.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Collision check 2026-12-29 over 1,688 credited research-branch slugs at head 73b5578b (no cross-address run/price output-cap slug, proposed slug absent), pnp bricks symbol searches for Precompiles.run/Precompiles.price (0 matches) and modexp query (repricing only), and GitHub open+closed PR searches for precompile price/output, MODEXP output size and IDENTITY in pq-evm-blueprints, reading nearest #1144 (credited, MODEXP only), open #1431/#1418 and closed #2472/#2628/#3321/#1383 in the original; none states the cross-address success price/output cap with attained IDENTITY exception."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-precompile-success-output-cap-exact.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/ethlib-precompile-success-output-cap-exact.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xD6783d378d60228Bc3f7BcBAa0F52E1867754eC2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Composed all eighteen pinned precompile dispatch entries into one success cap over Precompiles.run/price: price bounded by the gas that succeeded, output at most 256 bytes outside IDENTITY and MODEXP, the two exception laws, the Fusaka 1024-byte MODEXP return cap, and attainment of the IDENTITY exception at every size; anchored the root statement to pinned EthLib declarations with zero self-defined constants and verified against a build of the pinned modules."
+  },
+  "limitations": "The cap is stated at the Precompiles.run/price dispatch level for every fork, not at processMessage call level: memory-expansion and return-data copying costs, access-list warmth and the Hegota signer-code branch are separate call-level charges not composed here. Pre-Fusaka MODEXP output is bounded only by the header modulus length, as clause (4) states; the fixed 1024-byte return cap holds from Fusaka on. No defect in EthLib is claimed; the result is the exact budgeting consequence of the pinned dispatch table."
+}
