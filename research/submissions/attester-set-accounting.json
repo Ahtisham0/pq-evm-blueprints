@@ -1,0 +1,88 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Merge independent overlapping EthLib attester computations with exact checked success and row recovery",
+  "claim": "Fix the same initial participation, zero starting numerator, state, total and earned flags. Assume both lists and their membership intersection separately succeed under foldlM addAttesterFlags. Any list with union membership succeeds with a given pair exactly when its numerator plus the intersection numerator equals the two isolated numerators added in naturals, and its participation equals the left output on left indices and the right output elsewhere. All lists may repeat or reorder indices.",
+  "novelty": "The inner flag shift is prior work. After commuting different checked rows and absorbing duplicates, expose the intersection as a common prefix and move the remaining right shard to the left output. Rebuild all rows and transport the checked sum in both directions. This lets processAttestation verify an overlapped decomposition from isolated runs, with one division after deduplication and the native attesters retained for builder weight. It detects joint overflow even if all three input computations pass. A separate synthetic EthLib check matched all 1,600 ordered pairs of lists of length at most three on three validators. Independently dividing the three partial numerators before inclusion-exclusion changed the payout for 438 pairs.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5416",
+      "relationship": "Unmerged public precedent for inner flag translation in both directions. This proof uses a self-contained version of that fact. The new step is recovering the checked union from isolated successful lists, including common entries."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4812",
+      "relationship": "One attester under explicit headroom and base-reward assumptions."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6198",
+      "relationship": "Immediate replay of a completed update is only the local idempotence step."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4413",
+      "relationship": "A sufficient calculation for distinct rows with explicit arithmetic premises cannot simply sum overlapping shards."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6182",
+      "relationship": "Upgrade-time flag coverage concerns which contributions are present, not the checked numerator for an overlapping union."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Transition/Operations.lean",
+      "relationship": "processAttestationAltair adds earned flags before increasing the proposer balance."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/AttestationReplay.lean",
+      "relationship": "The distinct-list replay lemma handles the singleton fixed point. It does not move a successful update earlier across other writes."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/AttestationAccepted.lean",
+      "relationship": "The sufficient bound requires base reward and size premises. Here success is transported directly."
+    }
+  ],
+  "research_direction": "IV-G. Verify the participation and proposer accounting inside the Altair and later block transition.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Transition/Operations.lean",
+        "title": "Operations.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "processAttestationAltair adds earned flags before increasing the proposer balance.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/AttestationReplay.lean",
+        "title": "AttestationReplay.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "The distinct-list replay lemma handles the singleton fixed point. It does not move a successful update earlier across other writes.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/AttestationAccepted.lean",
+        "title": "AttestationAccepted.lean",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "The sufficient bound requires base reward and size premises. Here success is transported directly.",
+        "priority_evidence": "Pinned EthLib source at e01e59681bcd8bafc31f57d379922995829e2a2c"
+      }
+    ],
+    "discovery_basis": "Searched merged proofs and unmerged work on reward translation, flag replay, overlap and order. Independent review identified #5416 after an initial draft. The revised result addresses independent checked shard merging. Textual searches may miss variants. Also compared #5028. Builder payment weight counts repeated fresh indices. Here overlapping attester computations are combined before the single proposer division and the original index list is retained for builder weight."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/attester-set-accounting.json",
+    "reproduce": "Run pnp check research/submissions/attester-set-accounting.json --lean under Blueprints Policy v7 with the pinned image. The export target is AttesterSet.merge."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x51106dc53F1BDcCAc07aFcC62dc6092dcc096Be0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Devin assisted with source comparison, statement design, Lean formalization and local verification. AttesterSet.merge and its supporting arguments. Codex independently checked the submitted proof and contributed separate local checks and presentation edits."
+  },
+  "limitations": "The three isolated successes and membership equalities are premises. The result characterizes successful pairs, not first errors. One common flag operation is being partitioned. It does not merge different attestations or prove parallel performance. The finite comparison and overflow example use synthetic states. Neither gives a rate for actual blocks."
+}
