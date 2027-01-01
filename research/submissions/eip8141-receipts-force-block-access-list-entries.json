@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Which accounts EIP-8141 receipts require in the block access list, even after atomic rollback",
+  "claim": "Fix any execution fork, chain configuration, block environment env, block, starting block state start, and block output out such that applyBody config env block start = .ok out. Suppose block.transactions[i]? = some (.frame tx) for some index i and frame transaction tx, and let bal := out.body.accessListBuilder.build.\n\nThen there exist since : Fork.hegota <= fork, cumulative gas : Nat, payer : Address, and settled frame receipts rs : List FrameReceipt such that:\n1. out.receipts[i]? = some (.frame, .frame since gas payer rs).\n2. Every participant a in [tx.sender, payer, env.coinbase] satisfies bal.NamesAccount a, with no distinctness or positive-fee assumptions.\n3. tx.frames and rs satisfy List.Forall2 such that for each frame f with target a := tx.resolveTarget f, execution budget := f.limits.execution.toNat, and settled receipt r, either bal.NamesAccount a, or f.mode = .proof and isProtocolVerifier fork a = true, or (f.mode = .default or f.mode = .sender) and either r = skippedReceipt or (r = failedReceipt budget and budget < accountAccessCost fork (AccessKind.of a (precompileAddresses fork))).",
+  "novelty": "Pinned EthLib coverage in AccessListComplete.lean (SOUNDNESS.md lines 4132-4146) restricts applyBody_namesAccount_senders and applyBody_namesAccount_coinbase to ordinary non-frame transactions (tx.isFrame = false). Merged eip7928-bal-exclusion already proves beneficiary inclusion for nonempty transaction lists (including all-frame blocks), and eip8141-proof-frame-block-access-list proves both read upper bounds and funded non-native verifier reads for a single executeFrame PROOF call. This theorem extends block-level EIP-7928 account inclusion to arbitrary frame-only and mixed bodies in applyBody by deriving tx.sender, payer, env.coinbase, and mandatory per-frame target accounts across all frame modes directly from the settled typed frame receipt at index i, even across atomic rollbacks and state-gas refunds. The proof shows pre-recording a target address is idempotent for non-native successful proveClaim calls and funded non-PROOF executeFrame steps, pushes target reads past FrameRun.rollback (restoreTxState keeps current reads) and runFrames_readsLe, preserves the skipped and underfunded-failure carve-outs across FrameReceipt.unrolled and applyRefunds, rules out VERIFY and PROOF frames from skipped receipts via validateFrameTransaction and from failed receipts via the runFrames claimFailed and verifyFailed exits, covers tx.sender, payer, and env.coinbase via reads_checkFrameInclusion and two reads_createEther credits, and lifts builder extension and receipt prefixes through applyTransactions_steps, withdrawals, and blockRequests_covers. Unlike trace-level BAL exactness (eip7928-bal-exclusion, hegota-bal-transaction-footprint), single-frame PROOF bounds (eip8141-proof-frame-block-access-list), or receipt-only transport (eip8141-settled-receipt-transport), this forces concrete BAL account entries directly from transactions and settled receipts without intermediate EVM states.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/4ac9c0fd0002975c199cfdecc49f9c025d036bd6/EIPS/eip-8141.md#behavior",
+      "relationship": "Normative EIP-8141 frame execution specification defining target resolution, pre-execution target access pricing, atomic batches, and frame receipt rules."
+    },
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-7928.md#scope-and-inclusion",
+      "relationship": "Normative EIP-7928 block access list specification requiring accessed accounts, senders, and fee recipients to be recorded in the block access list."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L4132-L4146",
+      "relationship": "Documents applyBody_namesAccount_senders and applyBody_namesAccount_coinbase for ordinary transactions only, leaving frame-transaction coverage and receipt-forced targets open."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/AccessListComplete.lean#L460-L498",
+      "relationship": "Proves sender and coinbase BAL coverage under tx.isFrame = false at these lines, while earlier lemmas in the same file supply BodyState.joinCall_covers, applyBodyTransaction_extends, and blockRequests_covers used here."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Transactions/FrameNoninterference.lean",
+      "relationship": "Supplies reads_checkFrameInclusion, runFrames_readsLe, and readsLe_processFrameTransaction used to propagate account reads through frame execution."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/df5256698400ca1040bee523ffb67f138c3f77df/research/submissions/eip7928-bal-exclusion.json",
+      "relationship": "Proves trace-level BAL account support exactness and beneficiary inclusion for every nonempty transaction list including all-frame blocks, without deriving tx.sender, payer, typed frame receipts at index i, or receipt-forced per-frame targets."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/df5256698400ca1040bee523ffb67f138c3f77df/research/submissions/eip8141-proof-frame-block-access-list.json",
+      "relationship": "Proves both read upper bounds and funded non-native verifier read inclusion for a single executeFrame PROOF call, rather than transporting mandatory accounts across all frame modes, transaction participants, atomic rollbacks, and settled receipts through applyBody."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/df5256698400ca1040bee523ffb67f138c3f77df/research/submissions/eip8141-settled-receipt-transport.json",
+      "relationship": "Lifts an abstract frame-local receipt predicate through processFrameTransaction without connecting frame targets, reads, participants, or applyBody to BlockAccessList.NamesAccount."
+    }
+  ],
+  "research_direction": "Execution layer Hegota: EIP-8141 frame-transaction receipt-forced EIP-7928 block access list account coverage across applyBody",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Derived directly by tracing account reads through pinned EthLib's proveClaim, executeFrame, FrameRun.rollback, applyRefunds, runFrames, processFrameTransaction, and applyBody at ffee2219818fbdc0d74e95989ac0fa97f3c796eb. Checked pinned EthLib proofs and merged track submissions through d4367cc3aca7d056c7371bcf3b6c4f43992c7f00 and found no theorem deriving mandatory EIP-7928 block access list accounts from settled EIP-8141 frame receipts across applyBody. The proof has no research artifact dependencies."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/eip8141-receipts-force-block-access-list-entries.json",
+    "reproduce": "Run pnp check research/submissions/eip8141-receipts-force-block-access-list-entries.json --lean with the pinned Policy v7 image ghcr.io/muncleuscles/open-math-full-lean-v7@sha256:835c210dbfd17dce8da34f575035e56783558edf84f8a96107e1bdb85c873003 (Lean 4.36.0, EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb) and inspect theorem result."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Formalized and verified the EIP-8141 receipt-to-block-access-list coverage theorem over pinned EthLib with AI assistance."
+  },
+  "limitations": "This theorem characterizes a one-directional mandatory account-inclusion set from a successful applyBody execution and its settled frame receipt at index i. The three carve-outs (native protocol-verifier proof frames, skipped default or sender frames, and failed default or sender frames with execution budget below the precompile-adjusted access cost) only permit omission and do not claim that such accounts are absent from the block access list, because another frame, transaction, withdrawal, or system call may access the same account. It covers account presence in the built block access list rather than storage-slot entries, state changes, header hash validation, or arbitrary receipt preimages."
+}
