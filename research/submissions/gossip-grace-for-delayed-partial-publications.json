@@ -1,0 +1,76 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "A subscription history protects honest peers from false unrequested-data events after an unsubscribe",
+  "claim": "Over pinned EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb, EthLibGraceWindow.result proves the following. Compute a duplicate-free grace list from topics last requested at a history cut and outstanding requests, removing current requests. After any finite sender history from a fresh peer table and any covered subsequent RPC changes, a partial sent by publishPartial and received in an RPC creates no unrequestedPartial event under that list. For actual data on a topic no longer requested, omitting that topic from any grace list causes exactly one such event if the application receives the data.",
+  "novelty": "Derives a concrete finite list from the subscription changes accepted by the sender and an envelope of possible later changes. The trace covers graylisted RPCs, interleaved peers, mixed batches, duplicate or reordered outstanding requests, and delayed publication delivery. The second direction identifies when removing an individual grace topic affects a delivered packet.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6063",
+      "relationship": "Bounds cumulative penalties and deliveries. This proof constructs a grace list that prevents a specific false event across two routers."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5190",
+      "relationship": "Studies subscription updates. Here the recorded history is used to protect a later publication at a different receiver."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4985",
+      "relationship": "Covers negotiation and the latest change. This proof allows later changes and a packet that is still in flight when the receiving subscription changes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4639",
+      "relationship": "Classifies a single local event. This theorem derives coverage from the publishing router history and gives the consequence of omitting the topic."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6000",
+      "relationship": "Addresses mesh size and forwarding multiplicity. Here the cross-router property concerns a partial-message score event."
+    }
+  ],
+  "research_direction": "Connect subscription processing on the publishing router to the score event emitted by the receiving router.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "priority_evidence": "Checked publishPartial, receiveRpc_filter_unrequestedPartial, partialGrace, delayed partials, in-flight messages, unsubscribe, EIP-8136 and SOUNDNESS 5174 and 5237 through PR 6724.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L5235-L5238",
+        "title": "Partial message grace obligation",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Identifies the caller obligation during the interval when peer subscription knowledge can be stale."
+      },
+      {
+        "priority_evidence": "Checked publishPartial, receiveRpc_filter_unrequestedPartial, partialGrace, delayed partials, in-flight messages, unsubscribe, EIP-8136 and SOUNDNESS 5174 and 5237 through PR 6724.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Networking/Proofs/Gossip/Router.lean#L4427-L4464",
+        "title": "Receiver updates and delivery",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Provides the actual peer-mode update rule and application delivery condition."
+      },
+      {
+        "priority_evidence": "Checked publishPartial, receiveRpc_filter_unrequestedPartial, partialGrace, delayed partials, in-flight messages, unsubscribe, EIP-8136 and SOUNDNESS 5174 and 5237 through PR 6724.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Networking/Proofs/Gossip/Router.lean#L4601-L4619",
+        "title": "Partial publication",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Connects an outgoing data packet to the sending router’s knowledge of a request."
+      }
+    ],
+    "discovery_basis": "Checked publishPartial, receiveRpc_filter_unrequestedPartial, partialGrace, delayed partials, in-flight messages, unsubscribe, EIP-8136 and SOUNDNESS 5174 and 5237 through PR 6724."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/gossip-grace-for-delayed-partial-publications.json",
+    "reproduce": "Run pnp check research/submissions/gossip-grace-for-delayed-partial-publications.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC5Dcc18f5b320CBc9873c01Ba3df2876690D002C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Submitted by JspIIV; compiled with Lean 4.36.0, axioms checked."
+  },
+  "limitations": "The initial publisher table has no entry for the requesting peer. The caller supplies a correct history cut and a list covering that peer’s subsequent subscription changes through publication. The model does not implement acknowledgments or prove when to advance the cut. The receiving RPC carries the published partial unchanged. The theorem concerns only the unrequestedPartial event, not total score, delivery or other penalties. The necessity conclusion is per delivered data packet, not global list minimality."
+}
