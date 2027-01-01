@@ -1,0 +1,88 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "When does a delayed snap/2 download agree with a newer pivot?",
+  "claim": "Take a ChainRunTo from the first pivot to the last. Each block is from Glamsterdam or later but before Hegota. Each block has one move, in order, pairing an EIP-7928 access list matching the header commitment with a downloaded part. Initially there are no empty accounts, empty or absent accounts hold no nonzero storage, successful code reads match their Keccak-256 hashes and DelegationHashesHaveNonce holds. For each block and every run of its preceding prefix, require WipeAllowed for each address cleared by the body in the resulting block environment. Before the block it must have a positive nonce, a code hash other than the empty code hash or only zero storage words. Specify requested addresses and slots at each prefix length, including zero. Request the address of each slot before or with the slot. The initial holding satisfies State.PartOf at the first pivot for the initial requests. At move i, indexed from zero, source i <= i + 1. The part satisfies State.PartOf for the requests at i + 1 in a state reached after source i blocks. This means all supplied accounts and words are correct and all requested optional accounts and storage words agree. Test the nonce, balance and code hash of each requested or supplied account. Also test each requested or supplied storage word. Missing accounts read as empty and missing words as zero. For each field take the last list writing it among indices j with source i <= j <= i. Its last change must give the downloaded value, taking the hash for code. A field with no write passes. Either a supplied list and the list built by its block on a chain reached just before that position have distinct encodings with equal Keccak-256 hashes, or both conclusions hold. For each move i and every pivot reached after the first i + 1 blocks, passing all field tests is equivalent to State.PartOf there for the same requests. If every move passes, snapSync agrees with the last state on the union of all requested addresses and slots, including the initial requests.",
+  "novelty": "EthLib assumes correctness at delivery in agreesOn_snapSync. The test here uses the part and the intervening lists, not the newer state. A balance that changes and returns passes even if the last entry for that address writes only the nonce. The proof aligns two runs up to a variable cut despite independent seal choices. Beyond the cut, header binding transfers the rebuild equations to the supplied list unless it collides with the built list. A newer write ignores earlier values. A list with no change to a field leaves it alone. This determines all four kinds of field at delivery. Checking only requests would miss stale extras. Checking only stored entries would miss requested absences. On their union the equations recover the exact part condition because neither endpoint holds empty accounts. The forward direction discharges the delivery premise for the whole sync.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L16235-L16237",
+      "relationship": "The soundness notes exclude answers for older pivots. Here each answer may come from any prefix up to its delivery on the same run."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/3f8f006d789bdc2acd394355c8c39a18fe96e926/research/submissions/ethlib-snap2-catch-up-reaches-the-state.json",
+      "relationship": "Catch-up applies lists to a complete starting state. Here the node starts with a part and writes downloads between lists. The test concerns the unmodified incoming part."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/3f8f006d789bdc2acd394355c8c39a18fe96e926/research/submissions/access-list-rebuild-along-chains.json",
+      "relationship": "This propagates rebuild conditions along a chain and recovers the fields after a block. Here the question is which values survive a whole interval between two pivots."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/3f8f006d789bdc2acd394355c8c39a18fe96e926/research/submissions/ethlib-finished-snap-sync-holds-exactly-the-state.json",
+      "relationship": "Gapless account and storage pages give the state behind a fixed root. The new criterion assumes source correctness but allows partial coverage and a moving pivot."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/3f8f006d789bdc2acd394355c8c39a18fe96e926/research/submissions/snap-account-sync-exact-state.json",
+      "relationship": "This identifies the ordered accounts from a sequence of verified pages for one root. Here an account may disappear or change during delivery."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/3f8f006d789bdc2acd394355c8c39a18fe96e926/research/submissions/peb-snap1-storage-ranges-server-client-bridge.json",
+      "relationship": "The storage range result compares server permission and client verification for a page. Here the input is a part of a known source state, not a wire response."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/3f8f006d789bdc2acd394355c8c39a18fe96e926/research/submissions/bal-terminal-cut.json",
+      "relationship": "The terminal balance audit compares a candidate list with the result of one block. Here each field may have a different last writer across several blocks."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/3f8f006d789bdc2acd394355c8c39a18fe96e926/research/submissions/eip7928-bal-exclusion.json",
+      "relationship": "Account support records which addresses occur in a list. Occurrence need not write any particular field, and even a write need not invalidate the delayed value."
+    }
+  ],
+  "research_direction": "Execution layer: delayed snap/2 downloads across EIP-7928 block access lists",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Network/SnapSync.lean#L324-L384",
+        "title": "EthLib agreement at the last snap/2 pivot",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "The proof uses agreesOn_snapSync after establishing its delivery condition from source correctness and the last writes.",
+        "priority_evidence": "The pinned theorem requires each download to be a part at the prefix ending with its paired list."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/BodyFollow.lean",
+        "title": "EthLib block rebuild and preservation of rebuild readiness",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "The proof uses the single block rebuild equations under WipeAllowed and carries the code and delegation conditions to the next block.",
+        "priority_evidence": "The pinned module proves both transition results for the lists that execution builds."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/AccessListRepair.lean",
+        "title": "EthLib field agreement after replay and repair",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Replay and repair study a field after applying lists. Here the original download is tested without repairing it.",
+        "priority_evidence": "The pinned module already distinguishes writes from reads during replay."
+      }
+    ],
+    "discovery_basis": "I derived the criterion from the field updates and both the support and completeness clauses of a part. I compared the pinned EthLib proofs with the track records on range downloads, catch-up and reconstruction, not all implementations or literature. No earlier submission is imported."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/eip7928-delayed-pivot-downloads.json",
+    "reproduce": "Run pnp check research/submissions/eip7928-delayed-pivot-downloads.json --lean with the track policy for EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Developed the last write test and the Lean proof with AI assistance, including the comparison of two chain prefixes and the application to EthLib snap/2."
+  },
+  "limitations": "The result assumes source correctness on one chain without reorganization. Source indices need not increase. It proves no message authentication, delivery, code availability or runtime bound. If source i = i + 1 the intervening slice is empty. Empty write sets also leave all fields unchanged. With no blocks only the initial requests matter. Empty requests do not exempt supplied entries from testing, but final agreement is vacuous if all requests are empty. Only a supplied list and the list built at that position can witness the collision alternative. Otherwise the test is exact at delivery, not necessary for final agreement since later writes or downloads can repair discrepancies."
+}
