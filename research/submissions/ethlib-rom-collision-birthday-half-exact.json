@@ -1,0 +1,48 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Random-oracle collision and experiment bounds halved: q^2/(2N) in place of q^2/N",
+  "claim": "Halves the EthLib random-oracle birthday bound from q^2/N to q^2/(2N): for any adaptive computation making at most q oracle calls to a random oracle with N = Nat.card R answers (ethereum/EthLib@ffee2219, Cryptography/Proofs/Merkle/RandomOracle/Collision.lean), the collision probability of the final cache is at most q^2/(2N), and likewise any experiment whose winning replay exposes a cache collision is won with probability at most q^2/(2N). Upstream prEvent_collision_le and prEvent_experimentWith_le prove only q * (q/N) = q^2/N, charging the full budget q/N at every fresh answer; SOUNDNESS.md (lines 145-149) states this exceeds the standard birthday bound q(q-1)/(2N) by the factor 2q/(q-1), close to 2 for large q. The bound here is within the factor q/(q-1) of standard, proved by charging each fresh answer at the current cache size over N against the quadratic potential enncard^2/(2N) via prEvent_and_le_of_potential. Consumers: every downstream Q^2/2^256 ROM binding bound exported through prEvent_experimentWith_le in SOUNDNESS.md (SSZ whole-value and Merkle branch/multiproof binding, blob sidecar, deposit, data-column and sync-committee binding) halves with it, since each is an experiment of exactly this shape with N = 2^256.",
+  "novelty": "Fresh GitHub PR search 2026-12-31 on pq-evm-blueprints: prEvent_collision_le 1 hit (#5145 closed, Engine payload ID application of the loose bound, not a generic sharpening), prEvent_experimentWith_le 0 hits, birthday 10 hits all application-level (SSZ fixed-target #6240, payload #5145, discv5, multi-search #6611), none sharpening the generic collision/experiment lemma. Delta: the generic bound itself halves, q^2/N to q^2/(2N), closing half the documented gap to the standard q(q-1)/(2N) birthday bound for every downstream consumer at once.",
+  "prior_art": [
+    {
+      "reference": "EthLib@ffee2219 EthLib.Cryptography.Merkle.RandomOracle.prEvent_collision_le (Cryptography/Proofs/Merkle/RandomOracle/Collision.lean:106)",
+      "relationship": "Upstream generic collision bound q * (q/N), proved by a uniform per-fresh-answer charge q/N. This result halves the constant to q^2/(2N) with a cache-size-dependent charge and quadratic potential."
+    },
+    {
+      "reference": "EthLib@ffee2219 EthLib.Cryptography.Merkle.RandomOracle.prEvent_experimentWith_le (same file, line 140)",
+      "relationship": "Upstream experiment bound at the same loose constant, the export path for SSZ/blob/deposit/column/sync-committee ROM binding bounds in SOUNDNESS.md. The second conjunct here is the same experiment shape at half the constant."
+    },
+    {
+      "reference": "EthLib@ffee2219 SOUNDNESS.md lines 145-149",
+      "relationship": "Documents the looseness explicitly: the upstream bound exceeds the standard birthday bound q(q-1)/(2N) by 2q/(q-1). This result removes the factor 2, leaving q/(q-1)."
+    },
+    {
+      "reference": "pq-evm-blueprints PR #5145 (closed/merged) and #6240, #6611",
+      "relationship": "Application-level birthday bounds (Engine payload ID, SSZ fixed-target, multi-search union bounds) built on the loose generic lemma or fixed-target variants; none states the generic collision/experiment lemma at q^2/(2N), so no overlap with this statement."
+    },
+    {
+      "reference": "VCVio OracleComp.prEvent_and_le_of_potential (QueryTracking/RandomOracle/FreshAnswer.lean), via Collision.lean public imports",
+      "relationship": "Upstream potential-method framework lemma used here; the quadratic potential enncard^2/(2N), the cache-size charge, and the oversized-cache case split are the new content."
+    }
+  ],
+  "research_direction": "SOUNDNESS.md random-oracle collision section: generic birthday bound sharpening q^2/N to q^2/(2N)",
+  "provenance": {
+    "discovery_basis": "EthLib@ffee2219 SOUNDNESS decl scan 2026-12-31: documented factor-2 looseness of prEvent_collision_le/prEvent_experimentWith_le; candidate true-compiled assembled against pinned/EthLib-ffee (ffee22198) lean --trust=0, axioms propext/Classical.choice/Quot.sound, no match splitter dependency",
+    "mode": "discovery",
+    "sources": []
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-rom-collision-birthday-half-exact.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/ethlib-rom-collision-birthday-half-exact.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5a429cb8f2A7565bdf61c99c5599BfA0F9C3c640",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Generic ROM collision and experiment bounds at half the upstream constant, q^2/(2N), via quadratic-potential charging; all downstream Q^2/2^256 binding bounds halve."
+  },
+  "limitations": "Bound is q^2/(2N), not the exact standard q(q-1)/(2N); the remaining factor q/(q-1) is not closed. Initial cache is empty, as upstream."
+}
