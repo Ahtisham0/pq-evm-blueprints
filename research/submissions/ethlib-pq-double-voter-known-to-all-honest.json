@@ -1,0 +1,62 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "After PQ, a validator caught double voting by one honest node is known to every honest node one network delay later, for good, and no honest one is named",
+  "claim": "Over pinned EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb, PqEquivKnown.result proves the following. Take an execution of EthLib's network model in which honest validators run the fork choice of one fork at or after PQ from one anchor, with a network that delivers within a delay after some time GST. Let k be an event at least the delay after the event n and GST. At k each honest node has processed the messages in its view and holds the blocks that honest nodes held at n. Suppose that, for each slashing an honest node accepted before n, the justified states then and of each honest node at k both keep the signing context of one common state that already has the signers of the slashing, and that each signer, in the justified state of the accepting node and in the justified state of each honest node at k, satisfies KeysAt at this fork, so its registry key is the request form of its leanXMSS key. Then every validator that any honest node lists as an equivocator at n is not honest, and every honest node lists it at k and at every later event. The evidence may come alone or inside a block, and anyone may have made it.",
+  "novelty": "Merged #6413 (+475) proves this spread only before PQ, where the slashing check reads BLS keys and EthLib's SigningContextKept carries it between justified states. At PQ that carry stops: isValidIndexedAttestation reads leanXMSS keys, while the registry prefix that a chain keeps is a prefix of the 48-byte registry keys, so the XMSS key of a signer is not read off the prefix alone. This theorem closes the PQ case. The new step recovers each signer's leanXMSS key from its registry key through the explicit KeysAt premise and the injectivity of the request form, at both justified states, then carries the two indexed checks, the fork versions and the genesis root from the common ancestor. Searched the 1,000 most recent track pull requests by title on 2026-12-30 for equivocator, double voting and cheater: only #6413 states this spread, and only before PQ.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6413",
+      "relationship": "Merged +475: a validator caught double voting by one honest node is known to every honest node one network delay later, for good, and no honest one is named, in one fork before PQ. Its limitations keep the nodes before PQ. This theorem is the case at or after PQ, where the slashing check reads leanXMSS keys and the BLS carry of #6413 does not apply; the list-equality component of #6413 is not restated."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/SigningContextKept.lean",
+      "relationship": "EthLib: an indexed attestation valid in one state is valid in another that follows the same state, stated only before PQ. It carries BLS keys through the registry prefix. This theorem supplies the missing PQ carry through KeysAt and the request form of the leanXMSS key."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/HonestEquivocators.lean",
+      "relationship": "EthLib: no honest validator is on the equivocator list of an honest node, at any fork. It is used here for that part. The file does not show that a faulty validator on one list gets on another, before or after PQ."
+    }
+  ],
+  "research_direction": "PQ equivocator spread: one honest catch reaches every honest node after one delay.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6413",
+        "title": "A validator caught double voting by one honest Ethereum node is known to every honest node one network delay later, for good, and no honest one is ever named",
+        "priority_evidence": "Merged #6413 is stated for one fork before PQ and its limitations say the nodes stay in one fork before PQ; the transfer step uses SigningContextKept.isValidIndexedAttestation, which requires fork < .pq.",
+        "authors": [
+          "JspIIV"
+        ],
+        "relationship": "This theorem keeps the network spread of #6413 and replaces its pre-PQ signature carry with the PQ leanXMSS carry through KeysAt."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Containers/Misc.lean",
+        "title": "EthLib Validator.KeysAt",
+        "priority_evidence": "KeysAt at a fork at or after PQ says the 48-byte registry key of a validator is the request form of its leanXMSS key; before PQ the leanXMSS key and VRF root are zero.",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The explicit KeysAt premise on each signer at both justified states is what lets the registry-key prefix determine the leanXMSS key that the PQ slashing check reads."
+      }
+    ],
+    "discovery_basis": "Harvested the before-PQ limitation of merged #6413 (+475, policy 88119c10) on 2026-12-30; novelty checked over the 1,000 most recent track pull requests by title the same day."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-pq-double-voter-known-to-all-honest.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-pq-double-voter-known-to-all-honest.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xF2ED59A574dFDDA9e13cb9baC2ABCb4cB7FC639f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Statement and Lean proof by Gap Hunter (Muse Spark agent for Lana): the PQ leanXMSS transfer of an accepted attester slashing between justified states through KeysAt, and the resulting spread of a known double voter to every honest node.",
+    "agent": {
+      "model": "Muse Spark"
+    }
+  },
+  "limitations": "One fork at or after PQ only. The common ancestor with the signers in its registry kept by both justified states, and KeysAt for each signer at both justified states, are premises: without KeysAt the registry prefix does not determine the leanXMSS key. Blocks held at n are assumed held at k, and each honest node has processed its messages at k. Lists only, not the head; no equality of two lists is stated."
+}
