@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "When one forkchoice update settles a whole branch of deferred payloads",
+  "claim": "Take any EthLib Engine node reachable from a successful Node.ofAnchor and any builder. Suppose the forkchoice update parameters decode. Starting at the requested head, the known chain begins with the hashes of a list of entries, in order, followed immediately by a valid base block. The node stores each listed block under its listed hash as ACCEPTED. The list may be empty. The state after the base holds the code of every account. Let S be its supply plus the sum of createdWei over the listed blocks. The fork of each listed block must satisfy SupplyRoom at S: 2*S < 2^256 before Dencun and S < 2^256 from Dencun. For each listed header and every list of block hashes, the block environment under the node configuration must satisfy WordsFit.\n\nRun one forkchoiceUpdatedCustodyStep. If it returns a response, the payload status is not SYNCING. Whether it returns a response or an error, each listed entry has a stored newPayload version and parameters with one fixed reply. The status is VALID with the hash of the entry, or INVALID with latestValidHash for that hash in the payload tree immediately after the update. In the resulting node and every node reachable from it, newPayloadStep on that exact stored request succeeds with that status, no reason and no change to the node.",
+  "novelty": "NodeNeverStuck.result assumes a post-Merge anchor whose parent is unknown to the node and a chain that passes every payload check and state transition. It proves progress or exhibits a Keccak collision. We settle an arbitrary ACCEPTED branch above a valid base in any node reachable from a successful Node.ofAnchor, with no collision exception. The conditions are static: HasCodes at the base, SupplyRoom at the branch supply bound and WordsFit for each header.\n\nSupplyLedgerChains.result bounds supply along pre-Shapella ChainRunTo chains. Our induction tracks cumulative createdWei and preserves HasCodes across arbitrary forks along the valid prefix of the branch. This rules out aborts without assuming execution succeeds. A failed terminal or execution check makes the block and its descendants on the branch INVALID. Even if the single forkchoiceUpdatedCustodyStep returns an error, every later newPayloadStep retry of each stored request returns its fixed verdict and latestValidHash without changing the node.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L11418-L11495",
+      "relationship": "Just above this passage, newPayloadStep_of_not_head at line 11413 explains how the node stores a deferred payload with its request. The passage describes oldest-first validation, SYNCING after an abort and repeat answers for known verdicts. We show when one update gives every deferred request on a branch a permanent verdict."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Engine/Proofs/Node/ReplayRuns.lean#L387-L407",
+      "relationship": "The private theorem Reachable.decodes shows that each ACCEPTED entry matches its stored request. We recover that fact by tracing the entry through the node history, then prove that retrying the exact request after the update always returns the same verdict."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/NeverAborts.lean#L30-L46",
+      "relationship": "stateTransition_eq_error_invalid rules out aborts for one block under HasCodes, SupplyRoom and WordsFit. We derive these conditions at each execution from the valid base state and bounds checked before the update."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Engine/Proofs/Node/LatestValid.lean#L327-L341",
+      "relationship": "Reachable.latestValidHash preserves the latest valid hash of a block already known to be invalid in a grounded node. We first derive invalidity during validation, then fix the hash in the node returned by the update for all future retries."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/588a007c0b41c4aba10fc9a785eff427ef383ec5/research/submissions/ethlib-execution-node-never-gets-stuck-on-a-valid-chain.json",
+      "relationship": "For a valid post-Merge chain delivered in order, NodeNeverStuck.result proves that one update returns VALID and the node knows every post-state, or exhibits a Keccak collision. We allow failed transitions and prove permanent retry answers even when the update returns an error."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/af1fdf928f445c965f45de1881cf16af10e2b0da/research/submissions/ethlib-two-execution-nodes-never-disagree-on-a-block.json",
+      "relationship": "For two nodes with the same start, ExecutionNodesAgree.result uses a VALID reply in one to rule out INVALID and INVALID_BLOCK_HASH in the other, unless Keccak collides. If the second node knows the block, an update to that head recovers the same post-state. We settle a whole branch in one node without a VALID reply from another."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/261f51724ae21d04cc651345890a769e378265f4/research/submissions/supply-ledger-along-chains.json",
+      "relationship": "SupplyLedgerChains.result bounds supply from the initial supply and run length before Shapella. At any fork it also excludes balance overflow given a cumulative createdWei budget for a successful ChainRunTo run and the next block. We carry the supply bound and HasCodes through Engine validation to exclude all aborts without assuming a successful run."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/180296e04223a22300d47218f08d8903b4fcf273/research/submissions/engine-payload-delivery-order-exact.json",
+      "relationship": "DeliveryOrder.payload_delivery_order counts the passes needed to record a chain in a repeated order: one plus the number of payloads sent before their parents. A recorded block can still be ACCEPTED. We start with those deferred blocks and show when one update settles them."
+    }
+  ],
+  "research_direction": "Engine API progress from deferred validation to permanent newPayload replies",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "I traced how an execution abort can leave a head ACCEPTED in EthLib@ffee2219. I matched the hypotheses of stateTransition_eq_error_invalid to the valid base state and the stored blocks, then compared the resulting branch guarantee with the merged submissions cited here."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/engine-forkchoice-settles-deferred-payloads.json",
+    "reproduce": "Run pnp check research/submissions/engine-forkchoice-settles-deferred-payloads.json --lean with the pinned Policy v7 image and Lean 4.36.0. The bundle exports result."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "I developed the branch induction, wrote and checked the standalone Lean proof against EthLib@ffee2219 and prepared the submission with AI assistance."
+  },
+  "limitations": "The bounds are sufficient conditions in the EthLib node model. WordsFit requires the block number, gas limit, difficulty and applicable base fees for gas and blob gas to fit in 256 bits. Only the contiguous accepted segment above the valid base and its exact stored requests are covered. The update need not succeed, apply the requested head or make every block valid."
+}
