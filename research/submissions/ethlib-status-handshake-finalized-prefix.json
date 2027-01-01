@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "When two nodes keep each other: the status handshake decides agreement on shared finalized history across independent anchors",
+  "claim": "In EthLib at ffee2219, take two fork choice stores reachable by Store.ReachableAt from their own anchor blocks and states, with a common preset, configuration and store fork. The root history window holds at least two epochs, and every EthLib preset guarantees nonempty epochs. Each anchor state satisfies Invariant. Each anchor block has a nonzero state root, lies at or before the start of the epoch of its state and has a parent absent from its own store. Whenever both stores hold a block under the same key, the two blocks are equal. Each Status reports its own store's finalized epoch and root, except that it reports the zero root at genesis.\nStatusHandshake.result gives a verdict for each call to statusVerdict with the local digest and the other status. Neither call returns an error. Both verdicts are keep if and only if the fork digests match and the following history condition holds. Let E be the smaller finalized epoch. Unless E is genesis, at every slot from the later anchor block slot through the first slot of E, inclusive, both finalized chains have the same ancestor root. A skipped slot uses the root of the last preceding block. The comparison is of roots, not Gloas payload statuses. If E is genesis or starts before the later anchor, matching digests alone are necessary and sufficient for mutual retention.",
+  "novelty": "A checkpoint comparison at one epoch decides a property of two histories, even if the nodes started at different blocks and finalized different epochs. The earlier epoch start gives the upper limit and the later anchor gives the lower limit. In particular, a disagreement at any covered slot outside the genesis exception rules out mutual retention. Conversely, agreement throughout this interval and equal digests suffice without any assumption that a checkpoint lookup succeeds.\nThe single-call handshake results leave the outcome of the lookup as input. Here reachability gives a representable epoch start and a held finalized block no later than that start on each side. Strict descent through known parents shows that a query below the anchor fails precisely at its absent parent. That parent cannot be the held finalized block, so the handshake tolerates the missing history. At or above the anchor the lookup succeeds. When the comparison matches, the root it finds gives a common starting block for all lower covered slots. Changing the boundary node to pending preserves the lower roots even from Gloas. In reverse, the peer stops at its own finalized block at the boundary, so agreement there forces the comparison to match. Ordering the epochs covers both directions and ties.",
+  "limitations": "This is a contract for two reads of reachable stores, not a proof that arbitrary wire messages are truthful or that the nodes agree on finality. Each local digest is the digest in that node's status. The theorem does not compute digests from clocks or require synchronized clocks. It assumes consistency only at keys present in both block maps, not a common anchor, a shared key or a common tip. Reachability alone does not impose the anchor conditions. In particular this excludes stores that hold the parent of their own anchor.\nThe history window bound allows mainnet with 32 slots per epoch and 8192 slots of history. For example, two stores initialized at the same occupied non-genesis epoch boundary with a valid anchor and distinct parent and block roots cover the boundary itself. Separate initial stores at different occupied epoch boundaries can have no overlap. These are illustrations, not verified executions. At genesis or with no overlap, keeping each other gives no root agreement guarantee. There is no conclusion about heads, payload availability, subsequent synchronization or network safety.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L6091-L6112",
+      "relationship": "Explains the choice of finalized chain, genesis zero root and missing older history. The bilateral criterion specifies what those choices imply for two stores."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/ReqResp/Handshake.lean#L32-L53",
+      "relationship": "Defines statusVerdict. A missing finalized block is an error, while a missing older block is tolerated. Both calls here use this definition."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ReqResp/Handshake.lean#L24-L148",
+      "relationship": "Supplies the single-call verdict rules. The own-checkpoint theorem assumes a matching checkpoint and a held, bounded block. Here matching is not assumed and the proof derives both block bounds."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/CheckpointBlocks.lean#L1477-L1506",
+      "relationship": "Provides finalized_read past the anchor epoch. The same file gives the anchor case at line 725 and defines ancestorRoots at line 75, the relation used at every common slot."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/BlockStates.lean#L972-L997",
+      "relationship": "Transfers an ancestor lookup when the receiver already holds the starting block. Here the comparison identifies that block. The parent property at line 715 also supplies strict descent."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/Store.lean#L938-L949",
+      "relationship": "Changing the initial node to pending preserves the ancestor root. The same file gives the intermediate slot identity at line 441 and the checkpoint block bound at line 848."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/d620dceaaacad9879398f581ead8a01aece253ff/research/artifacts/ethlib-reqresp-handshake-error-keep-sync-order-law.json",
+      "relationship": "Classifies errors and retention for one call and treats sync order. It leaves the checkpoint read as a condition and does not prove totality or compare two finalized histories."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/deaa9ea0511c70ed9220a3285aa80b1a5086d6b2/research/artifacts/ethlib-honest-nodes-ancestry-agreement.json",
+      "relationship": "Studies honest nodes from one anchor after a network delay, with a checkpoint read and slots at or above that boundary. Here the two finalized tips may differ and the common range ends at the earlier boundary."
+    }
+  ],
+  "research_direction": "Consensus networking: what mutual status retention tells checkpoint-synced nodes about finalized history",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "The missing-history exception in SOUNDNESS.md raises the question of exactly which slots two peers can compare. I checked the pinned handshake and fork choice proofs and searched merged research artifacts for statusVerdict and related ancestry results. I found no equivalent two-store criterion in those sources. This was not an exhaustive literature search."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-status-handshake-finalized-prefix.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-status-handshake-finalized-prefix.json --lean with the Policy v7 image for EthLib at ffee2219. The target is StatusHandshake.result."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "contributions": "Developed the bilateral statement, Lean proof and submission with AI assistance. EthLib contributors supplied the handshake, reachability and ancestor definitions and the cited library results.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  }
+}
