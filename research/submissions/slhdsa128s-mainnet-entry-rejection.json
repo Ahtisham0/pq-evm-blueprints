@@ -1,0 +1,71 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Mainnet spotlight: SLH-DSA-128s verifier entry rejects every ether-carrying or truncated call, reverting with word 0 (formal)",
+  "claim": "Kernel-verified entry rejection of the mainnet SLH-DSA-SHA2-128s verifier (FIPS 205, deployed at 0x404425e154b6e2ad9502a1bb03df2e27d12313de; runtime code src/slhdsa/geas/SLHDSA128s.hex, 16517 bytes, at ethereum/evm-pq-verifiers@1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff, the spotlight-pinned commit), executed in pinned EthLib@ffee2219 EthLib.Execution.Evm Logic.Spec/Known frames on Fusaka. The theorem quantifies over every code of exactly 16517 bytes whose first 14 bytes are the deployed entry sequence 34 61 407d 57 61 1ed0 36 10 61 407d 57 (CALLVALUE, PUSH2 16509, JUMPI, PUSH2 7888, CALLDATASIZE, LT, PUSH2 16509, JUMPI), whose last eight bytes at offset 16509 are 5b 5f 5f 52 60 20 5f fd (JUMPDEST, PUSH0, PUSH0, MSTORE, PUSH1 32, PUSH0, REVERT), and for which 16509 is a valid jump destination; the deployed code satisfies every one of these hypotheses (bytes read at the pin; 16509 is reached by the opcode walk). For every message, state and substate and at least 1000 gas, if the call carries ether (message.value != 0) or its calldata is shorter than 7888 = 32 + 7856 bytes (the public key plus the SLH-DSA-128s signature, before any message bytes), the frame ends halted with error some .revert, output exactly the 32-byte zero word, and the state unchanged. This proves in the EthLib EVM model the documented caller-contract refusal for this contract (ether-carrying calls revert with word 0) together with the truncated-input refusal below the fixed pk||signature prefix: no ether-carrying or truncated call can succeed, be read as a signature word, or change state, for all calldata contents of those lengths. The proof symbolically executes the entry path (at most eight opcodes) and the shared eight-opcode rejection block through the EthLib Logic step rules, including the memory-expansion charge of the zero-word store.",
+  "novelty": "First kernel-checked theorem over the deployed SLHDSA128s mainnet bytecode entry. Rechecked 2026-12-31: GitHub search in pq-evm-blueprints for SLHDSA128s returns only the spotlight documentation PR #6914 and a mention inside #6931; slhdsa/SLH-DSA search returns #6804/#6824 (EthLib Cryptography.SlhDsa model theorems about sizes and WOTS+ encoding, not bytecode execution) and closed #6796 (same model). Credited slug ledger (1046 slugs) has no slhdsa/shrincs/fndsa/mldsa65 slug. Competitor spotlight claims cover different contracts: #6925 MLDSA65 malformed-call refusals, #6926 MLDSA65Register, #6929 SHRINCS short-calldata rejection, #6931 FNDSA512Answer unit, #6917/#6928 MLDSAForward2; none executes SLHDSA128s or its entry. This is the SLH-DSA mainnet contract's own double-condition entry gate (ether or calldata below 7888), a different contract, threshold, entry bytes and rejection offset from every claimed face, proved by symbolic execution in the pinned interpreter rather than by restating a definition.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6914",
+      "relationship": "Mainnet Spotlight enrollment naming the evm-pq-verifiers mainnet contracts including SLHDSA128s and pricing kernel-verified malformed-input rejection over actual .hex bytecode at 475-1200 points; this is a genre (a) bytecode theorem under that spotlight."
+    },
+    {
+      "reference": "https://github.com/ethereum/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/slhdsa/geas/SLHDSA128s.hex",
+      "relationship": "The exact 16517-byte deployed runtime bytecode at the spotlight pin; the theorem's size, entry-byte, rejection-byte and jump-destination hypotheses are read from this file at offsets 0-13 and 16509-16516."
+    },
+    {
+      "reference": "https://github.com/ethereum/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/README.md",
+      "relationship": "Documented caller contract: STATICCALL with public key (32) || signature (7856) || message, success plus exactly word 1 is acceptance, and ether-carrying calls to SLHDSA128s revert with word 0. This result proves that documented ether refusal plus the truncated-below-7888 refusal, outside the well-formed contract."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6925",
+      "relationship": "Nearest spotlight neighbour: ML-DSA-65 mainnet verifier malformed-call refusals. Different contract (ML-DSA vs SLH-DSA), different entry bytes, thresholds and rejection block; no SLHDSA128s execution."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6929",
+      "relationship": "SHRINCS short-calldata rejection over its .hex in EthLib Logic Spec/Known frames; same genre and framework, different bytecode and single length condition. This entry gate is the SLH-DSA mainnet contract's ether-or-truncation double condition."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6804",
+      "relationship": "Open EthLib Cryptography.SlhDsa model theorem (FIPS 205 sizes); a Lean model result, not execution of the deployed EVM bytecode, and no entry/rejection statement."
+    }
+  ],
+  "research_direction": "Mainnet Spotlight genre (a): kernel-verified theorems over actual .hex bytecode in EthLib.Execution.Evm proving malformed-input rejection.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/evm-pq-verifiers/tree/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff",
+        "title": "evm-pq-verifiers SLH-DSA-128s geas verifier and caller contract",
+        "authors": [
+          "ethereum/evm-pq-verifiers contributors"
+        ],
+        "relationship": "Source of the deployed SLHDSA128s.hex runtime bytecode, its entry/rejection bytes, and the documented pk||signature||message caller contract formalized here.",
+        "priority_evidence": "Pinned upstream source predates this contribution; spotlight enrollment #6914 names this contract and rejection genre."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/tree/ffee2219818fbdc0d74e95989ac0fa97f3c796eb",
+        "title": "EthLib EVM execution model and Logic proofs",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Pinned execution semantics (EthLib.Execution.Evm) and Logic Spec/Known step rules used for the symbolic execution.",
+        "priority_evidence": "Pinned upstream source predates this contribution."
+      }
+    ],
+    "discovery_basis": "Checked spotlight #6914, pinned SLHDSA128s.hex entry bytes (CALLVALUE/PUSH2 16509/JUMPI, PUSH2 7888/CALLDATASIZE/LT/PUSH2 16509/JUMPI, rejection block at 16509), EthLib@ffee2219 Logic proofs, credited slug ledger and live Blueprints PR search for SLHDSA128s/slhdsa/SLH-DSA on 2026-12-31: no SLHDSA128s bytecode execution theorem; competitor spotlight PRs cover MLDSA65/Register/Forward2, SHRINCS and FNDSA512Answer."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/slhdsa128s-mainnet-entry-rejection.json",
+    "reproduce": "Lean 4.36.0, verifier-shaped assembled form (module + public imports EthLib.Execution.Proofs.Evm.Logic.Steps, EthLib.Execution.Proofs.Evm.Machine.Memory, EthLib.Base.Proofs.Bytes + @[expose] public section + artifact source), lean --trust=0 -DwarningAsError=true exits 0 in about 10s against locally built pinned EthLib@ffee2219; axioms exactly [propext, Classical.choice, Quot.sound]; pp.all root rendering about 6.8KB, no candidate-defined declaration in the statement (constants audited EthLib/core only); leanexport of the theorem closure 51MB and all six local checkers pass (leanchecker rc0, leanchecker-paranoid rc0, lean4lean rc0 6220 declarations, nanoda rc0, con-leche accepted 6219, con-ron accepted 6219); no sorry/native_decide/bv_decide; artifact source has no import lines."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xE53B6A9E9e37AcF32Fe49De1a9bed1A4cc9Da973",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "AI-assisted target selection, dedup, symbolic-execution proof and local verification against the pinned EthLib closure."
+  },
+  "limitations": "Entry rejection only: ether-carrying or calldata below 7888 bytes, at Fusaka with the Nat gas meter and at least 1000 gas (the path itself costs under 100). The statement binds the deployed code by its exact size, entry bytes, rejection bytes and jump-destination validity rather than by a full 16517-byte literal, so it applies to the deployed code and to any code sharing that entry and rejection block. It does not prove functional correctness of SLH-DSA verification on well-formed inputs, signature soundness, or behaviour at or above 7888 bytes with zero value."
+}
