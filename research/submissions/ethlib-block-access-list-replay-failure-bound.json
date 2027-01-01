@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EIP-7928: each block whose built access list misses the header state root consumes a distinct initial storage exception",
+  "claim": "Take any EthLib ChainRun from Dencun onward and strictly before Hegota. The initial state has no empty account. Each successful code lookup returns bytes whose Keccak-256 hash is the lookup key. For each account at nonce zero with a code hash other than the empty code hash, that hash differs from the hash of every valid delegation indicator. Select any block at zero-based index i in the run with fork at least Glamsterdam. There is a parent chain reached by the first i blocks and a body result returned by runBody on that parent. Either applying the access list built by this body to the full parent state gives the header state root under Keccak-256, or there is an address in the final storageClears of this body with the following property. For every natural number n and every chain reached by running the first n blocks (all blocks if n exceeds the length), WipeAllowed holds for that address exactly when i < n. An exception is an address where WipeAllowed fails: it reads with nonce zero, the empty code hash and at least one nonzero storage word.",
+  "novelty": "A shrinking set of exceptions could stay unchanged at every failed check. The new step ties a final clear in a successful body to a strict loss whenever the address was exceptional on the parent. This is not a property of a clear marker alone. Storage writes take precedence over clears and could even restore the old value. I track a stronger invariant through the startup calls, transactions, withdrawals, request contracts and reward step. If a cleared address ends a call with no nonce or code, it had neither at entry and the call left no overriding slot write. A fresh clear therefore reads zero. For an inherited clear, both keeping the previous words and wiping them give zero. Applying the block changes makes every final clear allowed on the post-state. The header check commits to the very list used here, so the single-block root theorem leaves no collision alternative for that list. A miss forces a clear that was disallowed on the parent. Persistence on both sides gives the exact change at i, even for runs starting before lists activate. The bound follows directly: n = 0 puts each witness in the initial exceptions. For misses i < j the state after i + 1 blocks separates their witnesses, since only the first is allowed there. Thus k initial exceptional addresses permit at most k missed roots, independently of run length.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L15973-L15988",
+      "relationship": "Describes the wipe premise for rebuilding from a block access list. A creation can erase old storage without recording each old slot. The whole-state root check at lines 16108 to 16110 is the check bounded here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/09413c5acbfca141a1c4ac6fe58e4f67cc42df6a/research/submissions/access-list-rebuild-along-chains.json",
+      "relationship": "AccessListRebuildChains.result established persistence: exceptions can only disappear. Its rebuild assumes a rebuildable first state or permission there for all relevant wipes. I use persistence as prior work, not as the new result. It does not show when a cleared address leaves the exceptions."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/ApplyAccessList.lean#L534-L585",
+      "relationship": "stateRoot_applyAccessList_of_stateTransition assumes permission for each final clear and allows a list collision. I use it with the built list and not_collidesWithBuilt_build to isolate an actual disallowed clear if the root check fails."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/BodyFollow.lean#L473-L558",
+      "relationship": "Supplies single-block code and delegation preservation, persistence of a nonce or code, and the kept-or-wiped alternative. I combine these with RebuildEnd.plain and the call-tracking folds in AccessListRebuild.lean to track cleared addresses across the full block body."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/0a0f1094ac8315b3a2f82dceeb602e818d490357/EthLib/Execution/Proofs/Blocks/BodyFollow.lean#L536-L571",
+      "relationship": "Post-pin plain_storage_stateTransition extends non-creation of plain storage accounts down to Spurious Dragon. That persistence law leaves open whether a recorded clear disappears, whereas this theorem proves strict loss of an exception at every missed root."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/09413c5acbfca141a1c4ac6fe58e4f67cc42df6a/research/submissions/ethlib-snap2-catch-up-reaches-the-state.json",
+      "relationship": "The snap/2 result applies peer answers in sequence and assumes each wipe is allowed in the initial state. Here each check starts from the actual parent and uses the list built by execution without assuming safe wipes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/6b2a1f5fbbf30ed74343510a845ba1da8e07f45e/reports/pr-6133-4242e45e6b6c-d6026a594f05.json",
+      "relationship": "Archived zero-credit report on wipe-rebuild sharpness that assumed the clear, absent write, and absent record while leaving successful block execution unused. Here every miss witness comes from a passing ChainRun and runBody."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/6b2a1f5fbbf30ed74343510a845ba1da8e07f45e/reports/pr-4475-09b90e720f3e-7c4482fc53e9.json",
+      "relationship": "Archived zero-credit report on storage-clear omission that supplied a marked account directly without establishing transaction reachability. Here no reachable miss is claimed. The theorem bounds misses across valid runs by distinct initial exceptions."
+    }
+  ],
+  "research_direction": "EthLib execution soundness: bound failures of state root reconstruction from block access lists without assuming safe wipes",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "I compared the pinned root and body proofs with the chain persistence and snap/2 results in the research branch, post-pin upstream body proofs, and archived reports. I found no link there from final clear membership to a permanent change at a specified run index. I developed that link using the two sources of clears at incorporation. This search does not establish priority outside those records. No submission artifact is imported."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-block-access-list-replay-failure-bound.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-block-access-list-replay-failure-bound.json --lean with the Policy v7 image for EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb. The theorem is result."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Developed the invariant for final clears and the exact change across run prefixes, wrote the Lean proof and checked the submission with AI assistance."
+  },
+  "limitations": "This bounds missed roots, not the number of wipes. A disallowed clear need not cause a miss. The theorem neither exhibits a reachable miss nor proves a mainnet count. The bound is a consequence of the per-index equivalence, not a separate cardinality formula. It counts addresses, including any with storage but no account in the abstract state. A funded address with nonce zero, the empty code hash and nonzero storage is compatible with the initial assumptions. With no initial exceptions all selected checks succeed. This is not replay of arbitrary peer lists or continued replay from an incorrect state. The run must pass the actual transitions, and the result does not cover Hegota."
+}
