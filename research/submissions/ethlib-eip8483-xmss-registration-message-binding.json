@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib EIP-8483 leanXMSS registration message binding: equal messages iff same chain and keys or Keccak-256 collision on distinct 152-byte inputs",
+  "claim": "Proves XmssRegistrationBinding.result directly over pinned EthLib@ffee2219 EthLib.Execution.Blocks.xmssRegistrationMessage (import EthLib.Execution.Blocks.PqRegistrationMessage), the 40-byte message a validator or builder signs with leanXMSS as its EIP-8483 proof of possession. For every two chain ids, BLS public keys and leanXMSS public keys, the registration messages are equal exactly when all three components are equal, or the two distinct 152-byte hash inputs (32-byte domain digest, 32-byte big-endian chain id, 48-byte BLS key, 40-byte leanXMSS key) collide under Keccak-256. So a proof of possession for one chain, BLS key or leanXMSS key cannot be replayed for another unless Keccak-256 collides on those exact inputs; the fixed field widths 32/32/48/40 are what make the input layout unambiguous, with no wrapper types and no extra hypotheses.",
+  "novelty": "Checked 2026-12-30 at the rotated pin ffee2219: GitHub search of pq-evm-blueprints open, merged and closed PRs for xmssRegistration returns nothing, and leanXMSS/8483 neighbours are the leaf-counter, PTC message, registration predeploy totality and wire-deadline results disclosed in prior_art, none of which states message binding. In the pinned EthLib Proofs tree the only theorem naming xmssRegistrationMessage is popMessage_eq_xmssRegistrationMessage, an equality between two definitions, not an injectivity or collision dichotomy. The function itself is new in the pin rotation from e01e5968 to ffee2219 (file EthLib/Execution/Blocks/PqRegistrationMessage.lean added).",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Blocks/PqRegistrationMessage.lean",
+      "relationship": "Pinned source of xmssRegistrationMessage; the theorem proves its binding dichotomy, it does not restate an upstream proof."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6587",
+      "relationship": "Open EIP-8483 registration predeploy export totality; different entrypoint, no message binding statement."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6761",
+      "relationship": "Open EIP-8483 registration prefix wire deadline; scheduling result, not proof-of-possession message binding."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/516",
+      "relationship": "Merged result that pending deposits rely on the EIP-8483 proof of possession; it assumes the possession check, this result proves the signed message binds chain and both keys."
+    }
+  ],
+  "research_direction": "CL PQ registration (EIP-8483): exact binding frontier for the leanXMSS proof-of-possession message over pinned EthLib",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Blocks/PqRegistrationMessage.lean",
+        "title": "EthLib Execution Blocks PqRegistrationMessage",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Directly imported pinned definition of xmssRegistrationMessage; the theorem and proof are original to this submission.",
+        "priority_evidence": "Pinned commit ffee2219818fbdc0d74e95989ac0fa97f3c796eb on ethereum/EthLib pq branch, confirmed in the current pq-evm-blueprints policy (sha256 88119c10) on 2026-12-30; the file was added in the rotation from e01e5968."
+      }
+    ],
+    "discovery_basis": "Diffed EthLib e01e5968 to ffee2219 (572 commits, 1909 files), enumerated new declarations, screened fresh families against open, merged and closed pq-evm-blueprints PRs and the pinned Proofs tree on 2026-12-30; xmssRegistrationMessage had no binding statement anywhere."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-eip8483-xmss-registration-message-binding.json",
+    "reproduce": "Lean 4.36.0 lean --trust=0 exits 0 on the artifact source assembled after verbatim pinned stubs of bytesOfVector, ByteOrder.toBE, U256.toBeBytes, BLSPubkey, XMSSPubkey, padToMessage and xmssRegistrationMessage at ffee2219 (keccak256 abstracted, proof uses congruence only). No sorry, native_decide or bv_decide."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa43955052959E3708E3c3fdFD395f037Eb357539",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "AI-assisted fresh-pin diff, novelty screening, proof and local verification."
+  },
+  "limitations": "Covers equality of the 40-byte registration message for two component triples; it does not prove leanXMSS signature unforgeability, BLS key validity, or that callers check the proof of possession."
+}
