@@ -1,0 +1,52 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "One common block hash fixes eth_getLogs across independently pruned valid RPC views",
+  "claim": "Over pinned EthLib at commit ffee2219818fbdc0d74e95989ac0fa97f3c796eb, EthLib.Execution.Rpc.ChainView.result proves that one shared canonical block hash fixes historical eth_getLogs results across two independently pruned valid ChainView instances that share the same activeFork schedule. Suppose v and w are valid views (for any checkSeal flags cv and cw) with v.config.activeFork = w.config.activeFork, canonical records a in v.canonical and b in w.canonical satisfy a.hash = b.hash, and every equal-hash canonical pair (r, s) across the two views passes three scoped checks on their actual successful encodings: no keccak256 header-byte collision, no findIndexedCollision keccak256 witness on encoded transactions, and no findIndexedCollision keccak256 witness on encoded receipts. Then for any Filter f selecting an explicit inclusive numeric range from lo to hi with v.lowest.block.header.number < lo, w.lowest.block.header.number < lo, lo <= hi, and hi <= a.block.header.number, there exists a single LogInfo list logs such that both v.getLogs f = .ok logs and w.getLogs f = .ok logs.",
+  "novelty": "SOUNDNESS.md lines 11630-11636, 11754-11755, and 11860-11881 document ChainView.Valid transitions, receipt roots, and eth_getLogs semantics for a single view. These guarantees do not compare views. Only the prior cross-view lemma getLogs_range_eq_of_common_prefix (EthLib/Execution/Proofs/Rpc/Filter.lean) assumes an identical canonical prefix of BlockRecord values and both tails strictly past the upper bound. Its conclusion allows both queries to return the same error. Views with different lowest retained heights cannot share a nonempty canonical prefix. Starting from one shared checkpoint hash, this proof recovers header RLP items and the three linking fields (number, timestamp, parentHash) from the shared fifteen-field prefix before matching forks via activeFork. It extracts checked transaction and receipt roots from Follows via stateTransition_steps and runBody_eq_ok. Scoped indexed collision checks rule out the collision cases of the root-binding lemmas without assuming transaction-hash injectivity. The proof shows that receiptLogsFrom agrees for any shared starting counters. It then uses strong induction to work back from both checkpoint indices and prove that both queries succeed with the same ordered LogInfo list.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Rpc/Filter.lean",
+      "relationship": "getLogs_range_eq_of_common_prefix requires identical records in the canonical prefix and both tails strictly above the range. We allow different pruning depths and prove that both calls return .ok logs under the checkpoint and collision checks."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/8d7547404c4594deab7b30fdfa91d374cad2e3de/research/submissions/rpc-logs-canonical-prefix.json",
+      "relationship": "For ranges within a shared prefix of canonical records, this result proves equal answers, including equal errors. We start from a shared checkpoint hash instead of shared records and prove that both queries succeed with identical logs."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/1c03eae1ec63bdee2089fdd2e4a68b91a502050c/research/submissions/ethlib-polled-logs-equal-get-logs-over-any-reorgs.json",
+      "relationship": "The polling proof shows that the log list maintained across reorganizations matches eth_getLogs. It assumes equal hashes identify identical records in consecutive views. We prove that both range queries succeed with identical logs without assuming record equality."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/Roots.lean",
+      "relationship": "Provides transactionsRoot_binding, receiptsRoot_binding, and findIndexedCollision, which we combine with ChainView.Valid transitions to recover identical transactions and receipts from equal header hashes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/a9a180ec5b3392b958c182cf3ac90bf2735bef4e/research/submissions/ethlib-one-block-hash-fixes-the-synced-history.json",
+      "relationship": "The peer sync proof ties headers fetched in reverse order and checked block bodies to one trusted hash. Our RPC proof also recovers active forks, receipts, and ordered logs across independently pruned views."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md",
+      "relationship": "Lines 11630-11881 document single-view ChainView.Valid transitions, receipt roots, and eth_getLogs semantics. We extend those guarantees to cross-view log agreement from one shared checkpoint hash."
+    }
+  ],
+  "research_direction": "Cross-view EthLib RPC soundness: one canonical checkpoint hash fixes historical eth_getLogs results across differently pruned views.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Checked SOUNDNESS.md and the RPC filter and receipt proofs at EthLib commit ffee2219818fbdc0d74e95989ac0fa97f3c796eb against merged submissions and archived reports. Prefix results allow matching errors, polling assumes record equality for matching hashes, and peer sync covers headers and bodies rather than RPC receipts. This left the question of whether one checkpoint hash and finite checks suffice for both range queries to succeed with identical ordered logs."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-one-checkpoint-fixes-rpc-log-ranges.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-one-checkpoint-fixes-rpc-log-ranges.json --lean against EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861D3258B98449a9444f35D5aEFEbE",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Original Lean 4.36.0 proof with AI assistance establishing cross-view eth_getLogs agreement and success from a single shared canonical checkpoint hash."
+  },
+  "limitations": "The theorem applies only to explicit inclusive numeric ranges from lo to hi ending at or before the shared checkpoint, not tag bounds such as latest or pending. Both views must share the same activeFork function and keep their lowest retained block strictly below lo so every queried block follows a checked transition rather than using untrusted lowest-block receipts. Agreement relies on the explicit finite keccak256 header non-collision and indexed trie collision absence checks across equal-hash canonical pairs, and neither view's suffix past the checkpoint or side-chain blocks are equated."
+}
