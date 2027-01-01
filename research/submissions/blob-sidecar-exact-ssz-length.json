@@ -1,0 +1,85 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib blob sidecars have one SSZ length, 131,928 bytes on mainnet: both blob-sidecar protocols admit exactly one chunk length, and none below that cap",
+  "research_direction": "Exact serialized sizes of the objects EthLib puts on the wire, and what those sizes do to the length checks of the protocols that carry them",
+  "claim": "Over ethereum/EthLib @ ffee2219818fbdc0d74e95989ac0fa97f3c796eb (no definitions of this work in the statement, standard axioms only), selected theorem Contribution.blobSidecars_one_length. For every preset whose KZG_COMMITMENT_INCLUSION_PROOF_DEPTH is nonzero and whose resulting width is below 2^32: (1) the SSZ type of BlobSidecar is fixed-size, of width exactly 131,384 + 32 * KZG_COMMITMENT_INCLUSION_PROOF_DEPTH bytes - 8 for the blob index, 131,072 for the blob, 48 for the commitment, 48 for the proof, 208 for the signed header before PQ, and 32 for each level of the commitment inclusion proof; (2) every list of sidecars serializes chunk by chunk, each chunk of exactly that width, and the chunks take exactly width * count bytes in all; (3) when the configured MAX_PAYLOAD_SIZE is at least that width, the response length window of blob_sidecars_by_range and of blob_sidecars_by_root, at every protocol version and every chunk fork, is the single point width, so exactly one uncompressed chunk length is admissible; (4) when MAX_PAYLOAD_SIZE is below that width the same window is empty - its largest length is strictly below its least length - so no chunk length is admissible at all and the protocol carries nothing; (5) on the mainnet preset and the mainnet config the one admissible length is 131,928 bytes, and a maximal by-range response carries exactly 101,320,704 bytes of sidecars before Electra and 151,981,056 bytes from Electra, the exact product of the request limit and the width.",
+  "novelty": "Upstream EthLib proves the sidecar's inclusion-proof binding, its gindex and its request limit, and it computes a fixed width for other containers (PartialDataColumnGroupID.desc_fixedSize in Proofs/DataAvailability/Column.lean), but at the pin it states no width, no serialized size and no length window for the blob sidecar, and no theorem anywhere ties the width of a response chunk to the bounds the networking specification sets on that chunk for these two protocols. The content here is that tie. A fixed-size container collapses the length window of its protocol to a single point, which is a strictly stronger situation than the variable-size case: for a variable-size chunk a length check is a genuine interval and can admit lengths no value takes, while here the check admits one length and nothing else, so any chunk of any other length is refused by length alone, before it is parsed. The second half of that collapse is its failure mode, proved here as well: the window is formed as min(minSize, cap + 1) against min(maxSize, cap), so at a payload cap below the width it inverts rather than clipping, and the protocol admits nothing. That inversion is invisible from the width alone and is what makes 131,928 a floor on MAX_PAYLOAD_SIZE rather than a mere measurement. The mainnet products (101,320,704 and 151,981,056 bytes) make the width quantitative against the request limit of the fork. The run-of-sidecars part is what carries the width from one chunk to a whole response. Upstream EthLib has since the pin added the same lawfulness instance for the sidecar type that this proof needs (Proofs/DataAvailability/Blob.lean, with the same nonzero-depth hypothesis); it is proved here as a private helper because the pin lacks it, and no part of the claim rests on it being new.",
+  "prior_art": [
+    {
+      "reference": "https://eips.ethereum.org/EIPS/eip-4844#networking",
+      "relationship": "Specifies the BlobSidecar container and the two request/response protocols whose chunk sizes this result computes. The byte counts of its fields are the specification's; the width, the window and the response products are proved here from EthLib's own definitions."
+    },
+    {
+      "reference": "ethereum/EthLib pq @ ffee2219818fbdc0d74e95989ac0fa97f3c796eb: Consensus/DataAvailability/Blob.lean",
+      "relationship": "Defines BlobSidecar, its SSZ container instance and computeMaxRequestBlobSidecars. Its own proofs (Consensus/Proofs/DataAvailability/Blob.lean) cover the inclusion proof, the gindex and the exact request limit, and state nothing about the serialized size of a sidecar."
+    },
+    {
+      "reference": "ethereum/EthLib pq @ ffee2219818fbdc0d74e95989ac0fa97f3c796eb: Consensus/ReqResp/ResponseBounds.lean",
+      "relationship": "Defines responseDesc and responseBounds, the length window this result computes for the two blob-sidecar protocols. It is a definition with no accompanying bound for these protocols at the pin."
+    },
+    {
+      "reference": "ethereum/EthLib pq @ ffee2219818fbdc0d74e95989ac0fa97f3c796eb: Networking/ReqResp/Bounds.lean",
+      "relationship": "payloadBounds, whose min(minSize, cap + 1) against min(maxSize, cap) shape is what inverts below the width; reused, not reproved."
+    },
+    {
+      "reference": "ethereum/EthLib pq @ ffee2219818fbdc0d74e95989ac0fa97f3c796eb: Serialization/Proofs/Ssz/Codec/Bounds.lean",
+      "relationship": "bounds_of_fixedSize carries a fixed width to minSize and maxSize; reused for parts (1), (3) and (4). Typed/Bounds.lean (serialize_exists_ok_of_maxSize, serialize_size) gives that a lawful value of bounded width serializes, and to its fixed width; reused for part (2). Credited PR 5569 on this track proves that the general bounds minSize and maxSize are attained for every well-formed SSZ type; it computes no object width, no protocol window and no mainnet number, and is not used as a dependency."
+    },
+    {
+      "reference": "ethereum/EthLib pq @ ffee2219818fbdc0d74e95989ac0fa97f3c796eb: Consensus/Proofs/DataAvailability/Column.lean",
+      "relationship": "PartialDataColumnGroupID.desc_fixedSize is upstream's own width theorem for a different, much smaller container (32 or 40 bytes); it is the pattern this proof follows for the sidecar, and covers neither the sidecar nor any length window."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6228",
+      "relationship": "Credited on this track: which SSZ lengths a signed beacon block can have at each fork, and at which forks the req/resp length check admits no impossible block length. Nearest in method, and about the opposite case: a variable-size object whose window is a genuine interval. The blob sidecar is a different container, fixed-size, on two different protocols, and its window is one point - with the inversion below the cap, which a variable-size object does not have. Credited PR 6194 (light client bootstrap, exact SSZ encoding size at every fork, refused from 2^32 bytes on the Beacon API) is the same family of result on a different object and a different transport, and names neither sidecars nor a window collapsing to a point."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6376",
+      "relationship": "Credited on this track: the exact serialized size 56 + n * 2096 of a full PeerDAS data column sidecar with the sharp mainnet bound. A sibling object from Fulu on, variable in the number of columns; blob sidecars are the Deneb-to-Fulu carriers, fixed-size, and neither result's statement mentions the other's type or protocols. An earlier unmerged attempt on this track, PR 3905, took the payload-bounds wrap frontier - the empty interval that oversized SSZ types read as nonempty at the largest cap; the width bound below 2^32 assumed here keeps this work clear of that wrap case, since the inversion proved here is the ordinary one below the cap."
+    }
+  ],
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://eips.ethereum.org/EIPS/eip-4844",
+        "title": "EIP-4844: Shard Blob Transactions",
+        "authors": [
+          "Vitalik Buterin",
+          "Dankrad Feist",
+          "Diederik Loerakker",
+          "George Kadianakis",
+          "Matt Garnett",
+          "Mofi Taiwo",
+          "Ansgar Dietrichs"
+        ],
+        "relationship": "Specification of blobs, blob sidecars and their networking protocols.",
+        "priority_evidence": "The EIP and the consensus specification predate this work; only the machine-checked theorem and its proof are claimed."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/tree/ffee2219818fbdc0d74e95989ac0fa97f3c796eb",
+        "title": "ethereum/EthLib pq branch at ffee2219",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Pinned library of definitions and reused lemmas.",
+        "priority_evidence": "The definitions and the reused SSZ bound lemmas are credited to the EthLib contributors."
+      }
+    ],
+    "discovery_basis": "Searched the pinned EthLib tree for serialized-size theorems on the objects EthLib puts on the wire: the SSZ bound machinery proves general minSize and maxSize laws and upstream computes a fixed width for PartialDataColumnGroupID, but nothing states the width of a blob sidecar or ties any width to responseBounds. Searched this track's pull requests, merged and closed alike, for blob sidecars and for serialized-size claims: the credited size results are on other objects (data column sidecar, light client bootstrap, signed beacon block, node records) and none names the blob sidecar or these two protocols. Checked the upstream commits after the pin: they add the lawfulness instance for the sidecar type and nothing about its width, size or length window."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/blob-sidecar-exact-ssz-length.json",
+    "reproduce": "Run pnp check research/submissions/blob-sidecar-exact-ssz-length.json --lean against the pinned v7 image."
+  },
+  "dependencies": [],
+  "limitations": "The width is that of the SSZ payload of one sidecar. Nothing is claimed about the framing around it - the response code byte, the context bytes, the varint length prefix - or about Snappy compression, so an admissible length is a necessary condition on a chunk, not a sufficient one: a chunk of exactly 131,928 uncompressed bytes may still be refused later for its contents. The window result is about the length check alone and says nothing about whether any peer sends or accepts such a chunk. A preset with inclusion-proof depth zero is excluded, as is a width at or above 2^32, which also keeps the result clear of the 64-bit wrap of the payload bounds. The mainnet products count sidecar payload bytes only, not framing or compression, and assume the request limit of the fork is reached. Nothing is claimed about the blob contents, the KZG commitment or proof, the validity of the signed header, or the inclusion proof: those are upstream's results and are untouched here.",
+  "attribution": {
+    "wallet": "0x278A3c5bBe08A2b1CBd37dF53Ad2EF7CbE2D1203",
+    "contributions": "DaveDave-infosec with an AI research agent (Claude Code) found the statement and wrote and kernel-checked this proof. Definitions and imported lemmas are by the ethereum/EthLib contributors; the width proof follows the pattern of upstream's own desc_fixedSize for PartialDataColumnGroupID.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  }
+}
