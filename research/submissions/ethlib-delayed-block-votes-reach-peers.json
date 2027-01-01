@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "A retry criterion for carried attestations and a lasting rank bound for counted signers",
+  "claim": "DelayedBlockVotes.result concerns an EthLib fork choice execution with partial synchrony, for any preset, configuration and fixed fork. All honest nodes start from the store built from one anchor state and block. An honest node sees a signed block and its attestation handler accepts a vote in that block with the carrier root as the block source. Take an up-to-date honest receiver at least one delay after the later of that observation and network stabilization. It stores the carrier message at that root. At each root present in both stores, the two blocks must be equal.\nThe receiver accepts the same vote with the same block source if and only if it holds a block at the voted root. Success leaves its store unchanged. That store and the one returned by the first call read the same target checkpoint state, which yields a nonempty list of attesting indices.\nFor each listed validator, either the receiver already marks it as an equivocator at the retry and it is not honest, or the receiver holds a latest message of at least the carried vote rank at the retry and every later event. Rank is target epoch before Gloas and slot from Gloas onward. For each honest signer, the record at every such event equals the carried vote record or comes from an epoch strictly later than the target epoch of the carried vote.",
+  "novelty": "Admitting a block does not apply its carried attestations to fork-choice latest messages. Unlike a standalone vote, a carried vote needs no recent target, but from PQ its carrier and target must give the same root for committee assignments. Knowing the voted block lets the receiver recover the checkpoint. That checkpoint and the carrier then supply both tips for the committee checks. Induction on the earlier block validations gives the slot bound for each walk: a new block follows a finalized boundary whose block was already held. This removes the need to order the anchor block and state slots.\nWhen a vote requires a verified payload, the proof traces verification back to an envelope. Block persistence extends the agreement on shared roots back to that event. Synchrony delivers the envelope, and processing it cannot change the receiver. Fixed signature checks give the same target computation even on a cache hit. Only after proving that the whole call succeeds can the proof use the delivered carrier to force an unchanged store. It then connects each indexed signer to a statement of the block. An honest signer cannot sign different data for the same target epoch. No individual voting duty, common head or agreement among all stores is needed.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/Network.lean#L42-L75",
+      "relationship": "Handles.blockAttestation is a separate move from admission, as described in SOUNDNESS.md. It requires handler success. Being up to date constrains the result of that move but cannot supply its success premise."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/ForkChoice/Handlers.lean#L456-L646",
+      "relationship": "Defines the payload, shuffling and target checks and the vote handler. Only the wire path tests the target epoch against the clock. The theorem uses the block branch at both stores."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/VoteDelivery.lean#L1518-L1729",
+      "relationship": "The delivery theorems concern an honest duty vote in its wire acceptance window. Here the carrier can name many signers, none necessarily honest, and the receiver has no upper slot bound."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/BlockAgreement.lean#L715-L775",
+      "relationship": "The payload delivery result admits a collision alternative over bounded honest stores. Here the proof uses the earlier state agreement and envelope origin lemmas with agreement only between the two snapshots."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/BlockStates.lean#L973-L1056",
+      "relationship": "Gives transport of ancestor and checkpoint walks above the anchor slot. The proof establishes that lower bound from successful walks in the execution, including for the two PQ shuffling reads."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/0d59b05717aa2226a38a170339141b6b4cb2adae/research/submissions/ethlib-no-vote-can-split-two-nodes-with-the-same-blocks.json",
+      "relationship": "Compares stores with the same blocks before Gloas in one slot. It does not give the delayed replay condition for stores that may lack different blocks."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/8b467c3ed175541299624db7fff2109bb84cd99a/research/submissions/honest-vote-residence.json",
+      "relationship": "Analyzes changes to an honest latest message and replacement of a duty vote given a slot bound. Here the block itself supplies the signed statement and the replay gives the rank bound for each counted signer."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/ad508c86d49d7d4c6ef5f6dc813fa6513c14f379/research/submissions/ethlib-honest-vote-enters-the-proposer-block.json",
+      "relationship": "Covers inclusion in a proposer block during a bounded window before PQ. The retry here concerns fork choice at a receiver holding the block, not its construction or state transition."
+    }
+  ],
+  "research_direction": "Delayed processing of block attestations and retention of latest votes in EthLib fork choice",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Compared the separate carried move with the wire proofs and the scope of the network assumptions in EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb. Searched the local submission history and pinned fork choice proofs for vote delivery, agreement, inclusion and residence. This comparison is limited to the available records. The proof uses EthLib directly and imports no research artifact."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-delayed-block-votes-reach-peers.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-delayed-block-votes-reach-peers.json --lean with Policy v7 and EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb. The public theorem is DelayedBlockVotes.result."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Developed the delayed replay criterion and the proof of target agreement and vote retention with AI assistance. EthLib supplies the network model, handlers and supporting theorems."
+  },
+  "limitations": "The execution fixes the fork, signature checks and block sources. Partial synchrony requires positive delay and unbounded network time. The nodes can coincide but the events cannot. UpToDate requires a matching clock and an unchanged store for every allowed move. The first success is a handler equation. The model need not schedule that call or require the first node to send or separately import the carrier. The receiver must already hold the carrier. The theorem does not establish block admission, standalone gossip acceptance, a beacon state transition or head agreement. It guarantees a nonempty list only on success. No signer need be honest. Signers already marked as equivocators need no retained record. A higher rank alone need not identify the same vote, and an honest signer can already have a later vote at the retry."
+}
