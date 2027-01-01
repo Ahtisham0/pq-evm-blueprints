@@ -1,0 +1,36 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact EthLib chain frontier: isChain passes iff findChainBreak? is none, reported break is the first unrelated adjacent pair (formal)",
+  "claim": "For the adjacent-pair chain check pinned in EthLib (imports EthLib.Base.ListChain; root anchored at isChain and findChainBreak?), the artifact proves for every relation r and list l: (1) isChain r l = true if and only if findChainBreak? r l = none, so the boolean gate and the break reporter accept exactly the same lists; (2) whenever findChainBreak? r l = some (i, x, y), the pair is genuinely unrelated (r x y = false), x and y sit at places i and i+1 of l, and every adjacent pair before place i is related, so the reported break is the first one and its index is exact; (3) conversely, if x and y sit at places i and i+1, r x y = false, and every earlier adjacent pair is related, then findChainBreak? r l = some (i, x, y), so no first break is missed or reported at a different place. Together this is the exact first-failure classification of the chain check used to validate adjacent-pair sequences.",
+  "novelty": "Searched 2026-12-30 against the repin EthLib@ffee2219 (changelog 2026-12-29): GitHub PR search in pq-evm-blueprints returns 0 for isChain, 0 for findChainBreak, 0 for ListChain and 0 for chainBreak; code search over the repository (merged artifacts included) returns 0 for isChain and 0 for findChainBreak, so no merged artifact or open PR covers this module. Nearest families are first-failure classifications of other EthLib validators, which do not touch the adjacent-pair chain check.",
+  "prior_art": [
+    {
+      "reference": "pq-evm-blueprints PR #4499 EthLib builder URL host frontier (closed)",
+      "relationship": "First-rule-break classification for RFC 3986 URL host parsing. Different module and different failure notion; no adjacent-pair chain content."
+    },
+    {
+      "reference": "EthLib Base.ListChain module documentation at the pinned commit",
+      "relationship": "Normative source: isChain checks a relation between each element and the next in one pass, and findChainBreak? finds the first adjacent pair outside the relation with the place of its first element. The artifact proves the two pinned definitions agree exactly and that the reported break is the first unrelated pair."
+    }
+  ],
+  "research_direction": "Exact first-failure classification of EthLib validation gates: the adjacent-pair chain check isChain/findChainBreak? at the new pin.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Original exact-spec observation on the pinned EthLib Base.ListChain (https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Base/ListChain.lean): isChain walks the list carrying the previous element and stops at the first pair the relation rejects, while findChainBreak? runs the same walk carrying the place and reports that pair. The two walks therefore accept the same lists, and the reported place is forced to be the first index whose adjacent pair is unrelated, with every earlier pair related; the converse holds because the walk reaches that index. The artifact pins down that gate equivalence and the exact first-break witness in both directions."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-listchain-first-break-exact.json",
+    "reproduce": "Lean 4.36.0 with imports [EthLib.Base.ListChain] (pinned EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb, module compiled locally from the pinned source): lean --trust=0 on module+public import form exits 0; #print axioms Contribution.result gives exactly propext and Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x064155D1fAAb3c353B975bAFB5CC8a6012F2ce23",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Found the uncovered EthLib Base.ListChain module at the 2026-12-29 repin, ran the open/merged PR and code prior-art searches, proved the exact isChain/findChainBreak? gate equivalence and first-break classification in both directions, and verified compilation and axioms against the pinned EthLib source."
+  },
+  "limitations": "The result classifies the pinned chain check for an arbitrary boolean relation: it does not prove that any particular relation used by a caller is the right adjacency condition, nor anything about the sequences a caller feeds it. Places are list indices as reported by findChainBreak?."
+}
