@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Altair onward: exact starting balance limits for processRewardsAndPenalties, from one backward scan of the original deltas",
+  "claim": "Box.box (EthLib ffee2219), any preset, non-genesis epoch at any fork from Altair, registry size below 2^64. Replace just the balance vector by any Balances of registry length. The new processRewardsAndPenalties succeeds iff the participation-flag deltas and inactivity deltas computed on the ORIGINAL state succeed and each new balance is strictly below its own limit. For each index start with L = 2^64 and scan these delta batches backwards. A zero L stays zero; otherwise replace it by min(2^64,L+penalty) minus reward with natural-number subtraction. A limit of zero rules out every balance at that index. No successful original application is assumed.",
+  "novelty": "This is the entire region of admissible balance edits, not the effect on balances after a successful application. A validator is paid before its penalty is saturated. A large penalty can make a later cap easier to meet, but cannot cure overflow before that penalty. Nor can it revive an impossible suffix, even if the earlier batch wipes the balance to zero. The inverse operation accounts for all three effects. The proof also transfers the actual flag and inactivity computations across balance replacement, so none of those computations must be rerun for a different balance vector with fixed validator records.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/Totality/Rewards.lean#L376",
+      "relationship": "Uses one-batch existence given room for each credit. Derives the weakest coordinate limits for all the passes, including impossible suffixes."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/EpochRewards.lean#L1078",
+      "relationship": "Uses successful one-pass balances and size preservation in the inverse direction; no given successful run."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/758",
+      "relationship": "Closed submission on a post-PQ suffix ledger and locating the first failing write in a given run. Here the question is which replacement balance vectors succeed, using original deltas at all forks from Altair."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/799",
+      "relationship": "Forward penalty forgiveness across successful passes, not the preimage of success with checked credits."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1870",
+      "relationship": "One successful batch's total balance accounting, not admissible starting balances."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3813",
+      "relationship": "Flag and inactivity delta computations, not the successful application domain after balance edits."
+    }
+  ],
+  "research_direction": "Consensus epoch transition: checked reward addition, saturated penalties and exact room for balance edits",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Separated actual balances from effective balances and inverted the successful transition at an index. Proved that the resulting coordinate conditions transport through an entire successful pass, and synthesized each required pass using the resulting headroom."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/epoch-reward-safe-box.json",
+    "reproduce": "pnp check research/submissions/epoch-reward-safe-box.json --lean. "
+  },
+  "dependencies": [],
+  "attribution": {
+    "agent": {
+      "model": "openai/gpt-6.3-astra",
+      "harness": "openclaw"
+    },
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "The PR author used an OpenClaw AI coding agent to derive the inverse limit, prove the complete domain over EthLib and run local checks."
+  },
+  "limitations": "Only changes the balances field. Does not recompute validator effective balances, run earlier or later epoch steps, or assert such edits arise on chain. The test detects existence of a successful result, not the first error or its code."
+}
