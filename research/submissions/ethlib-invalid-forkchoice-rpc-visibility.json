@@ -1,0 +1,97 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Which RPC block lookups change after an INVALID forkchoice update names a nonzero latest valid hash",
+  "claim": "Take any successful Node.ofAnchor initialization and any node reachable from it by Node.Reachable. Suppose the node holds no block under the parent hash of the anchor. For any builder, version and JSON parameters, suppose Node.forkchoiceUpdatedCustodyStep returns a response and a next node. Assume the response has payload status INVALID and names a nonzero latestValidHash H. For every network ID and trusted setup, Node.chainView succeeds on both nodes with those same inputs. The two views have equal ordered lists of full canonical block records. Consider the walk chainOf from H in the old payload tree, including H itself. For every block parameter, the two ChainView.resolve answers differ if and only if it requests a hash on this walk for which the old ChainView.byHash returns none. The criterion holds for both values of requireCanonical. All number and tag queries keep their answers.",
+  "novelty": "Rejecting a head leaves the validated node alone at the point of head selection. That is not a rollback to the node before the call. In particular, a block can be in the old payload tree but absent from the old RPC view. The proof recovers the proposed head from the call and identifies the nonzero reply as the first valid block on its path after validation. Induction on validation shows that it preserves every parent link and the set of keys, and changes no entry off that path. Hence the walk has the same fuel and the same hashes in both trees. A second induction puts each valid block on the path at or behind the first valid one. Valid parents give the reverse inclusion. This determines all new hits from the old tree, the old view and the reply, without rerunning validation. Replay preserves the complete records of old hits, including side blocks, and gives equality of the canonical lists rather than just their hashes. A new side block changes a miss even for a caller requiring a canonical block: the resolver returns a notCanonical error instead of finding nothing.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L11419-L11486",
+      "relationship": "The notes distinguish validation from applying a head and explain why valid blocks replay. The comparison here starts before validation and ends with the RPC view of the returned node."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Engine/Proofs/Node/LatestValid.lean#L342-L364",
+      "relationship": "An update to a head already known as invalid leaves a grounded node unchanged in forkchoiceUpdatedStep. Here INVALID is an output condition. The head need not have a verdict before the call."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Engine/Proofs/Node/Replay.lean#L68-L126",
+      "relationship": "chainView_isSome gives a view and Reachable.validRecord_eq preserves an already valid record. Neither identifies the new records. The proof derives the parent absence needed for replay on the returned node."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Engine/Proofs/Node/View.lean#L73-L181",
+      "relationship": "mem_chainView_iff ties membership in one view to validity. The proof uses it on both sides of the call and also proves equality of the actual records returned for old hits."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/74ce273bf9c62417a297d08be6a54b0e51bac7c4/research/submissions/engine-forkchoice-deferred-validation-exact-union.json",
+      "relationship": "The cache union theorem compares a batch of updates with isolated validation runs. It includes writes that record invalidity. Here the reply locates exactly the changes visible to RPC callers without taking any isolated run as input."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/74ce273bf9c62417a297d08be6a54b0e51bac7c4/research/submissions/peb-ethlib-engine-node-chainview-valid.json",
+      "relationship": "The view validity theorem checks transitions in a single reachable view given a matching anchor. Here the question is equality across an update, not whether either view satisfies ChainView.Valid."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/74ce273bf9c62417a297d08be6a54b0e51bac7c4/research/submissions/ethlib-forkchoice-updated-exact.json",
+      "relationship": "The decision table classifies forkchoiceUpdated on a given tree. The node validates blocks before it uses that tree. The result here relates the response to lookups on both sides of validation."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/74ce273bf9c62417a297d08be6a54b0e51bac7c4/research/submissions/rpc-logs-canonical-prefix.json",
+      "relationship": "The log query result assumes a shared canonical prefix or availability of the same record by hash. Here an Engine update determines the two views, and the proof derives agreement and the exact exceptions for block resolution."
+    }
+  ],
+  "research_direction": "Execution layer: RPC block resolution across forkchoice updates that reject a head",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Engine/Node.lean#L292-L467",
+        "title": "EthLib execution node validation and forkchoice updates",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "The proof follows the custody step through the build and head checks to the recursive validation of accepted blocks.",
+        "priority_evidence": "The pinned node defines the update order and the returned state."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Engine/Node/View.lean#L29-L76",
+        "title": "EthLib construction of RPC records and the node chain view",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "The node maps the canonical hashes and the other valid hashes to records. The proof compares these records across one step.",
+        "priority_evidence": "The pinned definition specifies which hashes the view reads and how it replays each block."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Rpc/View.lean#L210-L263",
+        "title": "EthLib block lookups by number, tag and hash",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "The theorem compares the actual resolver results, including the distinction between a missing hash and a known block outside the canonical chain.",
+        "priority_evidence": "The pinned resolver defines both outcomes and the canonicality flag."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Engine/Exports/Node.lean#L48-L80",
+        "title": "EthLib request dispatch on an execution node",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "The dispatcher uses the custody step for forkchoice and reads a chain view for execution RPC requests. These are the two operations compared here.",
+        "priority_evidence": "The export shows where clients use the node returned by an update."
+      }
+    ],
+    "discovery_basis": "The starting question was which cached block answers a caller could retain after a rejected head. Comparing the validation order with the rules for view membership suggested following the reported hash in the tree before the update. The search covered the pinned Engine and RPC proofs, the soundness notes and related track records on validation, views and lookups. It was not a search of all client implementations or literature. No earlier submission supplies a proof dependency."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-invalid-forkchoice-rpc-visibility.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-invalid-forkchoice-rpc-visibility.json --lean with the track policy for EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Developed the comparison of validation paths and RPC answers, refined the Lean proof and checked it against EthLib with AI assistance."
+  },
+  "limitations": "The theorem assumes reachability from a successful Node.ofAnchor and absence of the anchor parent hash from the block map before the call. It does not show that an INVALID call occurs or that any lookup must change. If the old view already contains every hash on the walk from the reported block, no answer changes. Errors, other statuses and replies with an absent or zero latest valid hash are outside the result. The scope is one forkchoiceUpdatedCustodyStep and block resolution in the two chain views, not all RPC methods, wire responses or equality of the entire node."
+}
