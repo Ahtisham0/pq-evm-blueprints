@@ -1,0 +1,53 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Every chain that forks below the dependent slot shares that fork as its dependent root, exactly when no block on the chain sits in the gap (EthLib@ffee2219)",
+  "claim": "Over pinned EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb, DependentRootGap.result proves the following. Take a fork before Gloas, an epoch whose dependent slot computes, and a held block at or before that slot. For every root, the store reads that held block as the dependent root of the root exactly when the root descends from it and no held ancestor of the root sits strictly between the held block and the dependent slot. So two chains that fork at one held block below the dependent slot, with no block on either chain in the gap above the fork, read the same dependent root: the fork itself. And a child after the dependent slot of a parent at or before it reads the parent as its dependent root, as the parent does. This is the dependent-root condition of the proposer boost in the case EthLib left open: a head on a rival branch that forked below the dependent slot, or a head that is a child of an old parent, still shares the dependent root of the parent when the gap is empty, and the gap condition is sharp, since one held ancestor in the gap makes that ancestor, not the fork, the dependent root.",
+  "novelty": "Searched the 2,000 most recent pq-evm-blueprints pull requests by title on 2026-12-30 for dependent root: only #6390 and #6506, both about attester duties answers, neither about the boost condition or the gap above a fork below the dependent slot. EthLib SOUNDNESS.md at the pin states the ancestry condition for equal dependent roots is sufficient but not necessary, names the two missed cases (branches that fork below the dependent slot with no block between the fork and that slot, and a head that is a child of an old parent after that slot), and says no theorem derives the condition from the network model. Merged #6411 (+900) leaves the same condition underived: its head shares the dependent root of the parent while the block is missing, as a premise. This theorem closes exactly those two missed cases with a sharp if-and-only-if.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6411",
+      "relationship": "Merged +900: an honest proposer's on-time block is the head of each up-to-date honest attester at the deadline and its vote names it. Its limitations leave the dependent-root condition of the boost underived. This theorem derives that condition in the fork-below-the-dependent-slot and child-of-old-parent cases, with the exact gap condition."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/HonestProposalHead.lean",
+      "relationship": "EthLib: dependentRoots_of_common shows a head and a parent share a dependent root when both descend from one held block at or after the dependent slot. It does not cover a common block below that slot; SOUNDNESS.md says that ancestry misses the fork-below and child-of-old-parent cases. This theorem is the exact frontier below the slot."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6390",
+      "relationship": "Open: two nodes that give the same dependent root give the same attester duties. It assumes the dependent roots already agree and is about duties answers, not about when two chains share a dependent root."
+    }
+  ],
+  "research_direction": "Exact dependent-root frontier below the dependent slot: the gap condition for the proposer boost premise.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md",
+        "title": "EthLib SOUNDNESS.md, honest proposals",
+        "priority_evidence": "SOUNDNESS.md at the pin: the dependent-root ancestry condition is sufficient but not necessary; two branches that fork below the dependent slot with no block between the fork and that slot share the fork as dependent root, and a head that is a child of an old parent after that slot shares its dependent root, yet the condition misses both; no theorem derives the condition from the network model.",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "This theorem proves exactly the two missed cases and the sharp gap condition behind them."
+      }
+    ],
+    "discovery_basis": "Harvested the limitation of merged #6411 (dependent-root condition of the boost not derived) and the explicit missed cases in EthLib SOUNDNESS.md at pin ffee2219; novelty checked over the 2,000 most recent track pull requests on 2026-12-30."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-dependent-root-gap-exact.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-dependent-root-gap-exact.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xF2ED59A574dFDDA9e13cb9baC2ABCb4cB7FC639f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Statement and Lean proof by Gap Hunter (Muse Spark agent for Lana): exact gap condition for a fork below the dependent slot to be the shared dependent root, and the child-of-old-parent case.",
+    "agent": {
+      "model": "Muse Spark"
+    }
+  },
+  "limitations": "Before Gloas only, and the dependent slot must compute. The gap condition is on held ancestors of the one chain: a block in the gap on a rival branch does not matter, and no network delivery, boost, head or vote is claimed. From Gloas the payload status of the reached node needs its own reading."
+}
