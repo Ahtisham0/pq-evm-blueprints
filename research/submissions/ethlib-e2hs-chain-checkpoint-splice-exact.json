@@ -1,0 +1,62 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact EthLib e2hs chain checkpoint splice: split block triples resume from the last header hash (formal)",
+  "claim": "For the pinned EthLib e2hs block-chain reader (EthLib@ffee2219, EthLib.Execution.History.readE2hsBlocks over readE2hsBlock, with the Keccak-256 header hash as the chain link), reading a concatenated list of block triples checkpoints and splices exactly. Checkpoint splice: reading the first part from any starting block index and any predecessor hash, then resuming the second part at the index advanced by the first part's length with predecessor hash the Keccak-256 of the last header read (or the original predecessor when the first part is empty), and concatenating the blocks, is exactly reading the whole concatenation at once, with the first failure of either part preserved in order. Length spectrum: every successful read returns exactly as many blocks as triples it was given. Success decomposition: a concatenated read succeeds with a given block list iff that list splits at the first part's checkpoint into a successful first read and a successful resumed second read. Zero hypotheses.",
+  "novelty": "First exact checkpoint law of the pinned EthLib e2hs block-chain reader: readE2hsBlocks splices over concatenated triple lists through its index and predecessor-hash checkpoint, successful reads preserve the triple count exactly, and success of a concatenated read decomposes iff at that checkpoint. Closed work on this track classifies the takeTriples record grouping and the e2hs decode error precedence, and resumes raw e2store record decoding at a byte prefix; none states the block-chain checkpoint splice, the length spectrum, or the success decomposition, and the readE2hsBlocks and readE2hsBlock symbols are mentioned by no PR on this track.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4232",
+      "relationship": "Closed EthLib e2hs takeTriples maximal-prefix law: well-typed block triples, reconstruction, short or ill-typed remainder. It groups records into triples and does not read blocks, check the parent chain, or state any checkpoint splice of readE2hsBlocks."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2211",
+      "relationship": "Open exact e2hs history file decode error precedence for decodeE2hs. Disclosed as the nearest open e2hs work; this record is the readE2hsBlocks checkpoint splice, length spectrum and success decomposition below the file-level decoder."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6251",
+      "relationship": "Closed resuming EthLib e2store decoding at the last complete record in a byte stream. It resumes raw record decoding at a byte prefix, not the e2hs block-chain reader at a triple-list split with its predecessor-hash checkpoint."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5645",
+      "relationship": "Closed verifying execution archive chains in overlapping windows for the ere reader with fresh state per window. It does not state the e2hs reader checkpoint splice or its exact resumed predecessor hash."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6563",
+      "relationship": "Own in-judging typed SSZ element checkpoint splice on this track; SSZ element accumulators, unrelated declarations and face, disclosed as own concurrent work."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6545",
+      "relationship": "Own credited KZG hex-list decode splice on this track (325 points); trusted-setup hex stage, unrelated declarations and face, disclosed as own credited work."
+    }
+  ],
+  "research_direction": "EthLib e2hs block-chain reader: checkpoint splice, length spectrum, success decomposition.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/History/E2hs.lean",
+        "title": "EthLib Execution.History.E2hs at the track pin",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "readE2hsBlocks, readE2hsBlock, E2hsBlock and E2hsError definitions proved over directly by import; no transcription. The declarations were verified at the pin via the GitHub API on 2026-12-30: readE2hsBlock and readE2hsBlocks signatures and bodies, E2hsBlock fields and E2hsError constructors are identical at the pin.",
+        "priority_evidence": "EthLib pin long predates this submission; the checkpoint splice, length spectrum and success decomposition theorem and proof are original to this record."
+      }
+    ],
+    "discovery_basis": "Collision scans 2026-12-30 for the blueprints refill after own #6545 KZG hex-list decode splice was credited 325 points (blueprints in judging only #6563 typed SSZ element checkpoint splice, headroom at least 1): blueprints credited slugs 562, no e2hs or era1 slug (history hits are EIP-2935, EIP-7918 and beacon-roots); pnp bricks pq-evm-blueprints 1667 live indexed, symbols readE2hsBlocks 0, readE2hsBlock 0, E2hsBlock 0, decodeE2hs 0, query e2hs chain checkpoint splice 0; GitHub repo-scoped PR search readE2hsBlocks 0, readE2hsBlock 0, slug 0, e2hs splice 0, e2hs checkpoint 1 closed (#6251 e2store byte-prefix resume, disclosed), takeTriples 1 closed (#4232, disclosed), decodeE2hs 3 (open #2211 error precedence and #2561 export entries, closed #6259 writer code, disclosed). Own open blueprints PRs re-scanned before claiming: only #6563. Saturated or occupied faces screened and dropped the same round: Base64 chunked-append (#5055) and canonical frontier, Base.List affix/replaceKey/distinctPlaces, exactArray/xorByteArray, gossip score decay and topicScore, SSZ packBits/packByte, discv5 logDistance, ReqResp payloadBounds, e2store container and recordStarts, mplex/yamux/multistream, Uvarint, ByteReader, JSON-RPC envelope, BIP-39, keystore, ChaCha20/X25519, Ethash, AES, takeTriples/takeBlocks, CellMask/checkCells, state-tracker read recording, pool admission. Proof verified locally by lean --trust=0 on the real olean stack (E2hs module chain compiled serially), axioms propext/Classical.choice/Quot.sound, triviality probe simp closes 0 of 3 parts."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-e2hs-chain-checkpoint-splice-exact.json",
+    "reproduce": "pnp check research/submissions/ethlib-e2hs-chain-checkpoint-splice-exact.json with the pinned pq-evm-blueprints config; artifact source compiles under Lean 4.36.0 --trust=0 with the listed EthLib imports, no sorry, axioms propext/Classical.choice/Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xE45819947B9888B023696C915321B9370bc695e2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Chose the e2hs block-chain checkpoint splice after credited, bricks and open/merged collision scans on 2026-12-30, screening the Base64, Base.List, gossip-score, SSZ packing, e2store and history grouping faces and dropping each as saturated or occupied; proved the checkpoint splice, the length spectrum and the success decomposition in Lean against the pinned EthLib declarations."
+  },
+  "limitations": "Checkpoint splice, length spectrum and success decomposition of the pinned e2hs block-chain reader only. It does not classify the file-level decodeE2hs gates, the takeTriples grouping, or the per-block Snappy, SSZ and RLP checks inside readE2hsBlock."
+}
