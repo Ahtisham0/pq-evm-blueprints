@@ -1,0 +1,88 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "An exponential bound on offline voting weight at each epoch of an inactivity leak",
+  "claim": "Fix one fork from Altair onward and a finite set of m offline validator indices. Let S be their total initial effective balance in Gwei, q the fork penalty quotient and D the downward hysteresis band in Gwei. For any n > 0 satisfying the conditions below, the sum of final effective balances over those indices active in the final current epoch is at most S * exp(-n*(n+1)/(2*q)) + m*(gap + D + n) Gwei. Both S and m count the entire original set. Each of the n steps starts at the last slot of an epoch in a leak. The call to advanceSlot succeeds and does not raise the finalized epoch. Each index starts with a validator record and a balance. Its activation epoch is at most the previous epoch of the initial state. Its balance is at most gap plus the smaller of its effective balance and its fork cap. At each step, any previous epoch participation entry for that index lacks the timely target flag. From Electra on, no pending deposit at that boundary maps to its initial key and no pending consolidation targets its index. For each index, zero or more QuietStep transitions for that index and initial key connect each slot output to the next state, including the final state. The score bias, q and the balance increment are positive. The common gap covers at least one increment. The historical vector length exceeds the minimum seed lookahead plus two. From Electra on, the minimum activation balance is at most the compounding cap. From Gloas on, the final registry is within its limit.",
+  "novelty": "A deadline for crossing a threshold does not say how much offline voting weight remains before that deadline. Here the bound uses the initial sum even when balances differ. It counts an exiting validator until it actually leaves the active set. For each validator active at the end, the proof follows assigned activation and exit epochs through slots and blocks. This gives previous epoch eligibility at every debit without a separate eligibility premise. The balance stays within the same one-sided gap above the lesser of effective balance and cap, even after rounding or a switch to compounding. At step j starting with 1, the score is at least j times the bias. Keeping the changing effective balance in the debit gives a factor exp(-j/q) above the gap, with one Gwei for division. A zero balance needs no subtraction estimate. Multiplying the factors gives the triangular exponent. Only the last update needs the downward band. For scale, take mainnet Electra parameters, a 1 ETH gap and compounding validators starting with 2,048 ETH in both balances. At 13,000 steps the bound per original validator is 2048 * exp(-13000*13001/(2*2^24)) + 1.25 + 13000/10^9 ETH, about 14.55 ETH. The earlier leakEpochs formula for a 16 ETH threshold gives 63,320 steps under its own assumptions. These are evaluations of the two bounds, not observed exit times.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/InactivityLeakBound.lean#L17-L133",
+      "relationship": "EthLib discusses the continuous estimate of Pavloff et al. and derives a discrete deadline using the threshold plus one increment as the penalty floor. The exponential shape is not new. The bound here accounts for discrete debits at changing weights and sums over final active indices."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/InactivityLeakRun.lean#L35-L118",
+      "relationship": "effectiveBalance_le_of_leakRun assumes eligibility and a missed target above a threshold. It requires a run at least as long as leakEpochs. Here the missed flag condition applies at all boundaries, but final activity and initial activation suffice for eligibility. There is no threshold or minimum duration beyond one step."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/b57fb5f59a608641e1a26ac2c192e97b1d44c34f/research/submissions/ethlib-inactivity-leak-ejection-restoration-frontier.json",
+      "relationship": "This result uses one scalar trace and a homogeneous group whose modeled weight drops to zero at the ejection threshold. The new sum reads actual registry activity, so crossing that threshold alone does not remove an index."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/b57fb5f59a608641e1a26ac2c192e97b1d44c34f/research/submissions/inactivity-leak-finality-all-forks.json",
+      "relationship": "The multi-fork result transports a threshold deadline across upgrades and uses voter assumptions to reach finality. This fixed-fork estimate bounds offline stake at any positive horizon without a voter set."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/b57fb5f59a608641e1a26ac2c192e97b1d44c34f/research/submissions/inactivity-leak-included-finality-exit.json",
+      "relationship": "That proof links a threshold bound to included votes and leak termination. This inequality concerns the weight that remains while finality stalls, not the later inclusion of votes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/b57fb5f59a608641e1a26ac2c192e97b1d44c34f/research/submissions/beacon-inactivity-score-excursions.json",
+      "relationship": "The history result characterizes inactivity scores and recovery. It does not turn score growth into a bound on the sum of effective balances after rounding and exits."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/InactivityLeakStake.lean#L34-L81",
+      "relationship": "activeStake_le_of_effectiveBalance_le uses a common threshold to bound the total active stake of absent validators. At any positive horizon, the new theorem bounds the stake in the intersection of the original offline set and the final active set, even when starting balances differ."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/b57fb5f59a608641e1a26ac2c192e97b1d44c34f/research/submissions/ethlib-offline-validator-cost.json",
+      "relationship": "The offline validator cost result treats the complementary non-leaking regime. It gives a linear bound on penalty losses rather than a bound on the offline stake that remains while finality stalls during a leak."
+    }
+  ],
+  "research_direction": "Consensus layer: bound the offline part of active stake during a stalled inactivity leak",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L7053-L7067",
+        "title": "EthLib soundness notes on inactivity leaks",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "The notes identify the eligibility assumption and describe compounding switches and the endpoint quorum test. They motivate the question about stake before the deadline.",
+        "priority_evidence": "The pinned soundness notes document the earlier threshold argument and its scope."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/InactivityLeakTrace.lean#L214-L268",
+        "title": "EthLib proof of one epoch of an inactivity leak",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "The imported leakEpoch_advanceSlot theorem supplies the actual score increase, rounded debit inequality and effective balance update for one successful slot.",
+        "priority_evidence": "This one-step theorem is part of the pinned EthLib library. It assumes eligibility for the debit and gives no aggregate estimate."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Preset.lean#L434-L609",
+        "title": "EthLib mainnet consensus preset constants",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "The illustration uses the mainnet increment of 1 ETH, downward band of one quarter increment, compounding cap of 2,048 ETH and penalty quotient of 2^24 from Bellatrix on.",
+        "priority_evidence": "The pinned EthLib preset defines the mainnet constants used in the numerical example."
+      }
+    ],
+    "discovery_basis": "I compared the pinned EthLib leak, stake and registry proofs with the merged track records on inactivity scores, ejection and leak finality. The search covered those repositories and the related work they identify, not all literature. The new claim is the discrete bound for the final active intersection, not a claim of priority for exponential decay in a continuous model. It comes from using final activity to recover eligibility and retaining the changing weight in each penalty. No prior submission is a proof dependency."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-exponential-decay-of-offline-active-stake.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-exponential-decay-of-offline-active-stake.json --lean with the track policy for EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Developed the stake bound and its Lean proof with AI assistance. The proof uses EthLib transition and registry lemmas and Mathlib inequalities for the real exponential."
+  },
+  "limitations": "The theorem assumes successful transitions on one fork, not a history from genesis or the existence of a leak of any specified length. Quiet steps allow slots that do not end an epoch and successful blocks subject to the proposer, sync signature and deposit exclusions for each tracked index. These conditions and the pending queue exclusions restrict credits. A large initial excess requires a large gap. The additive allowance grows by one Gwei per original validator per epoch, so only the term multiplying initial stake decays exponentially. The estimate gives neither an exit date nor a guarantee that voters reach a quorum or finality resumes."
+}
