@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib light client: upgrading past Gloas turns a refused header into an accepted one, so the step-level converse of the commutation law is false",
+  "claim": "Over pinned EthLib@ffee2219, UpgradeLaunders.upgrade_can_launder_a_refused_header, with no hypotheses and no definition of its own in the statement. On the mainnet preset and configuration there is an Electra light client header that isValidLightClientHeader refuses, and whose upgrade to Glamsterdam by LightClientHeader.upgrade the same check accepts: formally, there is a header h with isValidLightClientHeader Config.mainnet h = .ok false and (h.upgrade Config.mainnet .glamsterdam _).map (isValidLightClientHeader Config.mainnet) = .ok (.ok true). The witness is a header at a pre-Capella epoch carrying a nonzero execution branch: for such an epoch the Electra check demands an empty execution payload header and an all-zero branch, while toGloas returns a zero block hash and an all-zero branch whatever the earlier header carried, which is exactly what the Gloas check demands. The upgrade discards the field that caused the refusal.",
+  "novelty": "Credited 5922 proves that upgrading a light client to any later fork commutes with each step, and states in its own limitations: 'One direction only: it does not show that a step refused before the upgrade is refused after it.' This record settles that converse in the negative. Searched the track in every state for light client keeps accepting, refused before the upgrade, light client upgrade monotone and LightClientHeader.upgrade: no record claims the converse in either direction. The laundering step itself is immediate from credited 3969, the exact validity frontier, together with the upgrade's behaviour, and this record says so rather than presenting it as the discovery; what is new is the conclusion about the converse, a statement about the pair (header, upgrade header) and about a header the client has already refused.",
+  "prior_art": [
+    {
+      "reference": "pq-evm-blueprints PR 5922 (merged): upgrading an EthLib light client to any later fork commutes with each step",
+      "relationship": "The record whose named gap this answers. It proves acceptance is preserved and says outright that it does not show refusal is preserved. This exhibits a refused header that the upgrade makes acceptable, so the converse fails."
+    },
+    {
+      "reference": "pq-evm-blueprints PR 3969 (merged): exact frontier of EthLib light-client header validity across fork regimes",
+      "relationship": "The exact iff for isValidLightClientHeader in every regime, including the pre-Capella clauses this witness turns on. Composed with the upgrade's behaviour it gives the laundering step immediately; it says nothing about the converse of the commutation law, which is this record's conclusion."
+    },
+    {
+      "reference": "pq-evm-blueprints PR 5076 (merged), the upgrade composition law, and PR 2311 (closed), the cross-fork upgrade classification",
+      "relationship": "5076 proves upgrading in two steps equals the direct upgrade. 2311 states in its body that a nonempty header whose slot epoch precedes Capella keeps its beacon header with zero block hash and zero branch, which is the mechanism here; it stopped at stage 1 on a bundle check and was never judged on merit. Neither draws the consequence for refusal."
+    }
+  ],
+  "research_direction": "EthLib light client: whether upgrading a store or a header to a later fork preserves refusal, not only acceptance.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/research/research/submissions/ethlib-light-client-keeps-accepting-across-forks.json",
+        "title": "Upgrading an EthLib light client to any later fork commutes with each step (credited blueprints record, PR 5922)",
+        "authors": [
+          "pq-evm-blueprints contributors"
+        ],
+        "relationship": "The credited record whose limitations name this converse as open. This record answers it in the negative.",
+        "priority_evidence": "credited record on the research branch of this track"
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee22198/EthLib/Consensus/LightClient/Upgrade.lean",
+        "title": "EthLib Consensus.LightClient.Upgrade, LightClientHeader.upgrade and toGloas",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "The upgrade path the witness travels: toGloas returns a zero block hash and an all-zero branch for a pre-Capella epoch, discarding the branch the earlier header carried.",
+        "priority_evidence": "pinned library source at the enrolled commit"
+      }
+    ],
+    "discovery_basis": "Filtered the limitations of every credited record on this track for a declined converse or a named uncovered case, then read validateLightClientUpdate and isValidLightClientHeader at the pin to see which checks depend on the fork. Only one does, and inside it the Gloas boundary changes which structure is checked rather than moving a threshold, which is where the asymmetry had to be."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-lightclient-upgrade-launders-a-refused-header.json",
+    "reproduce": "pnp preflight PR_NUMBER --wait (6-checker Lean 4.36.0, Policy v7, ethlibLint). Theorem UpgradeLaunders.upgrade_can_launder_a_refused_header over pinned EthLib@ffee2219; axioms propext, Classical.choice, Quot.sound; both halves close by kernel reduction, and the bundle rehearsal is exit 0 with a clean leak check."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "AI-assisted: statement, proof, and duplicate and upstream checks."
+  },
+  "limitations": "(1) The statement is at the mainnet preset and configuration, which is what makes it hypothesis-free: mainnet places Capella at 194048, Deneb at 269568 and Gloas at 505600, all above the epoch of slot 0. A configuration placing any of those at epoch 0 is not covered, and the general form over an arbitrary configuration carries those three comparisons as premises. (2) It is about the header check, which is the only fork-dependent check of validateLightClientUpdate; the remaining checks are fork-independent and their refusals do transfer. This record does not build a full update whose every other check passes, so it falsifies the converse at the level of the check that refuses, not by exhibiting an end-to-end accepted update. (3) The witness is a header no honest node would publish; the point is that the upgrade does not preserve the refusal, not that such a header is reachable."
+}
