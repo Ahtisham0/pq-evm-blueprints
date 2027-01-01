@@ -1,0 +1,58 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Replaying a block access list changes nothing the second time",
+  "claim": "In the pinned EthLib, take any state and any block access list of EIP-7928 that names each address at most once and, in each entry, each storage slot at most once, the uniqueness the list itself requires. Applying the list to the state and then applying the same list again leaves every account and every storage word exactly as the first application left them: at every address the account present after the replay is the account present after the first application, with absence preserved, so an account the list deletes stays deleted and no account returns; and at every address and storage key the word after the replay is the word after the first application. A node that applies a block access list while it downloads the state, as EIP-8189 has it do, can therefore replay a list it already applied without changing the state it holds.",
+  "novelty": "The pinned EthLib only gained applyAccessList, the function that rebuilds the state after a block from a part of the state before it and the block access list, in the current pin. Upstream proves that one application agrees with the state transition and gives the state root. No upstream theorem and no earlier record states what a second application of the same list does. This record proves the replay invariant at the top-level entry: the second application is absorbed completely, account by account and word by word, including accounts the list deletes. No theorem of another record is used.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Blocks/ApplyAccessList.lean",
+      "relationship": "Pinned EthLib defines applyAccessList and applyAccountChanges; upstream proofs characterize one application against the state transition and the state root. Different proposition: this record proves the second application of the same list changes no account and no storage word, which no upstream theorem states. Definitions imported unchanged."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1516",
+      "relationship": "Open exact classification of block access list generation. Different proposition: that record classifies how a list is built during execution; this one is about applying a finished list to a state twice. No theorem used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6740",
+      "relationship": "Open EIP-7928 block access list soundness: address uniqueness, read/write slot disjointness and index ordering of the list itself. Different proposition: this record assumes the uniqueness and proves replay absorption of the state rebuild. No theorem used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/684",
+      "relationship": "Closed chronological replay and reordered joint-snapshot criterion for block access lists in an older pin, before applyAccessList existed. Different proposition: that record concerns replaying changes in time order; this one proves applying the same finished list a second time is absorbed. No theorem used."
+    }
+  ],
+  "research_direction": "Stateful sync: replay absorption of the EIP-7928 block access list state rebuild.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Blocks/ApplyAccessList.lean",
+        "title": "EthLib Execution Blocks ApplyAccessList (pinned)",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Pinned definitions imported unchanged; replay absorption invariant is new.",
+        "priority_evidence": "Pinned EthLib commit ffee2219 in live Policy v7 predates this submission; applyAccessList is absent from the previous pin e01e5968."
+      }
+    ],
+    "discovery_basis": "Dedupe 2026-12-30: applyAccessList search over pq-evm-blueprints PRs returned 0 hits; block access list replay searches returned only generation, uniqueness and older chronological-replay records, distinguished in prior_art; exact slug research file absent (404); own blueprints open PRs 0."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/block-access-list-replay-changes-nothing.json",
+    "reproduce": "Run Policy v7 Lean 4.36.0 verifier on artifact bundle (imports: EthLib.Execution.Blocks.ApplyAccessList, EthLib.Execution.Proofs.State.Tracker, EthLib.Base.Proofs.ExtTreeMap, EthLib.Base.Proofs.U256) and audit Contribution.result; axioms propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x424f1e9f681E35E3CaC06595013C16edCe6CD360",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "AI-assisted formalization: replay absorption invariant of the EIP-7928 block access list state rebuild, every account and storage word unchanged by a second application; no theorem of another record is used.",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    }
+  },
+  "limitations": "Accounts and storage words only: the code map is not compared, although each entry writes its codes under their hashes both times. The list must name each address and each slot at most once, as EIP-7928 requires; a list that repeats an address is outside the statement. Nothing is claimed about lists of two different blocks."
+}
