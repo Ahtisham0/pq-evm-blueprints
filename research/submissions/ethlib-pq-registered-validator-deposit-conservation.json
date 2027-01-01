@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "PQ deposits: the registered index gains exactly the matching amount in each applied prefix",
+  "claim": "Fix any preset, configuration and signature checks. Start with an EthLib run from genesis to Heze. Advance one slot under Heze rules and let the upgrades due there take the state to PQ. Follow any run from the upgraded state to a PQ state.\nFor each epoch k from the first epoch of that run up to but excluding its last, result finds a slot step in the run from k to k + 1. It gives the epoch stages for that step and a decomposition of the deposit pass from its input state to its output state. One such decomposition works for all indices i at which validatorPqData returns a registration in the registry just before the upgrade.\nFor each such i, count every occurrence of a deposit whose depositRegistryKey at PQ equals the request form of the registered key. Let Q sum their amounts in the pending queue. Let B read the actual balance at i. Then B after the pass + Q after the slot = B before the pass + Q before the slot.\nTake any prefix of the applied list, from zero entries to the full list. Applying that prefix from the start of the pass succeeds. In the resulting state i is still the first index with the registered key. The balance there is the starting balance plus the sum of matching amounts in that prefix.",
+  "novelty": "A total over all balances cannot distinguish a credit to the registered validator from a credit to another index. Even the right final balance would not show that each intermediate lookup finds the right recipient. The single-deposit theorem needs a state whose keys extend those at the upgrade. Earlier applications can add validators, so a lookup at a slot endpoint alone does not supply that premise.\nThe proof derives distinct registrations from the history through the last Heze slot. It follows the keys from the upgrade through the run and the slot cache. The stages before deposits preserve both the key prefix and the registry size, so they preserve the entire key list. Induction over the applications tracks that prefix together with the balance at i. A matching key credits i. A different key leaves that balance alone even if the pass adds a validator. Splitting the successful fold at any prefix gives the intermediate state and both facts there.\nFiltering the permutation of applied and postponed entries by registry key preserves multiplicity. The postponed entries and the unread suffix remain in the queue. The stages outside deposits preserve the queue, so the equation uses both slot endpoints for pending value without counting unrelated balance changes as deposits.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L15113-L15122",
+      "relationship": "Line 15121 asks how the registered-key rule reaches the states where epoch processing applies deposits. The prefix rule supplies the lookup and credit at each such point in the pass."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Transition/UpgradePq.lean#L30-L74",
+      "relationship": "The upgrade keeps registrations for the validator itself that do not use any validator legacy key. The lookup by index selects the data whose key the registry takes in request form."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/PqRegisteredKey.lean#L117-L197",
+      "relationship": "The proof uses findIdx?_registeredKey and applyPendingDeposit_registeredKey for the lookup and one successful application. Neither relates the balance to both queues of a boundary slot."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/EpochPending.lean#L889-L941",
+      "relationship": "PendingDepositsRun splits the queue and relates the prefix read to the applied and postponed entries by a permutation. Its fold supplies the successive states for the balance proof."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/EpochDecomposition.lean#L564-L618",
+      "relationship": "EpochPaymentsRun records the states immediately before and after pending deposits. The proof ties the pass to those states and follows the queue through the other stages to the slot endpoints."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/1e4e808bcd71785e0a50308797179efbcc8fe6e2/research/submissions/electra-epoch-settlement.json#L5-L7",
+      "relationship": "The fixed-fork settlement theorem partitions the initial queue across prefixes of a mainnet-preset slot run. Its balance equation accounts for total receipts and drift, not the gain at an index selected by a registration. Here blocks may intervene between boundaries."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/1e4e808bcd71785e0a50308797179efbcc8fe6e2/research/submissions/ethlib2060-pq-deposits-and-rise-edge.json#L5-L7",
+      "relationship": "The credit map bounds balance increases and their sum under churn limits. Its epoch decomposition bounds effective balance. Here the change in queued value for one key gives the exact credit at its registered index."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/acd5b94fbe552634816ade3beabed833d2124c45/research/submissions/pending-deposit-ledger-at-every-fork-with-registry-keys.json#L5-L8",
+      "relationship": "This parallel analysis classifies postponements, credits and losses through PQ and accounts for the sum of balances in one pass. It does not follow a registration kept at the upgrade to the balance at that index at a later epoch boundary."
+    }
+  ],
+  "research_direction": "Per-validator accounting within PQ deposit passes and across epoch boundaries in EthLib",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "The gap in SOUNDNESS.md suggests following the registered index into epoch processing. Comparing the queue split with the balance updates gives a way to measure that credit without predicting which deposits the pass will read. The proof uses the EthLib run and epoch decompositions directly, with no imported research artifacts."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-pq-registered-validator-deposit-conservation.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-pq-registered-validator-deposit-conservation.json --lean under Policy v7 with EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb. The public theorem is result."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Proved the lookup and balance rules for prefixes of applied deposits and the per-index queue identity at epoch boundaries with AI assistance. EthLib supplies the transition rules, registration lemmas and decompositions of runs and deposit passes."
+  },
+  "limitations": "The theorem assumes successful transitions and a registration that survives the upgrade. It does not construct a run, assert launch validity of genesis or say that the default mainnet configuration schedules PQ. The key comparison uses the PQ registry form, not equality of raw deposit fields. No separate premise restricts deposit credentials or signatures. The equality concerns actual balances during deposit processing, not effective balances or the net change after rewards, penalties and consolidations. The prefix rule concerns the applied list in the exhibited decomposition, not every prefix of the input queue. It gives no deadline for reading or crediting a deposit. The queue or the applied list can be empty. The gain is zero for an empty prefix or when the applied prefix contains no positive amount for the registered key, and the per-validator clauses range over no indices if no registration survives the upgrade."
+}
