@@ -1,0 +1,52 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Committee sizes at the end of a pre-Electra run from the count path at its start (SOUNDNESS L10307-L10317, EthLib@ffee2219)",
+  "claim": "Over pinned EthLib ffee2219: take a run from genesis to x and a second run from x to z with z before Electra, a preset whose committee sizes fit, and a positive churn limit quotient q. Let t be the epochs from x to z, m the minimum churn limit, and cap = SLOTS_PER_EPOCH * MAX_COMMITTEES_PER_SLOT * MAX_VALIDATORS_PER_COMMITTEE. If (q+1)^t * (referenceCount x + scheduledActivationCount x + m*q) <= q^t * (cap + m*q), then every committee of the current epoch of z has at most MAX_VALIDATORS_PER_COMMITTEE members. No count bound at z is assumed; the only quantitative hypothesis reads the start x of the run and its length in epochs.",
+  "novelty": "EthLib SOUNDNESS.md L10307-L10317: committeeSizes_of_length_le assumes few active validators at its state; activeCount_le_countPath bounds the active count at the end of a run by the count path from its start; committeeSizes_of_length_le does not use it and no theorem derives the count bound from it. The missing step is the growth envelope of the path itself: each epoch adds max m (A/q), so the shifted path A + m*q grows by a factor of at most (q+1)/q per epoch, in exact scaled form q^t * (A_t + m*q) <= (q+1)^t * (A_0 + m*q), proved by induction with the branch estimate q * max m (A/q) <= A + m*q. Cancelling q^t against the start-side room hypothesis gives the count bound at z, discharging the few-active premise of committeeSizes_of_length_le from start-of-run data alone. Headline statement references only EthLib definitions; helpers are private.",
+  "prior_art": [
+    {
+      "reference": "ethereum/EthLib@ffee2219 SOUNDNESS.md L10307-L10317",
+      "relationship": "Names the gap: the count bound is an assumption of committeeSizes_of_length_le, activeCount_le_countPath is not used by it, and no theorem derives the count bound from the path. This submission is that derivation, with the path envelope proved here."
+    },
+    {
+      "reference": "ethereum/EthLib@ffee2219 EthLib/Consensus/Proofs/DirectSafety/CountPath.lean activeCount_le_countPath, countPath_growth_le",
+      "relationship": "Closest upstream theorems: active count at z bounded by the path, and path growth bounded by horizon times the final churn. Neither bounds the path by a cap from start data; the exponential envelope q^t (A_t + m q) <= (q+1)^t (A_0 + m q) is new and is the obstacle step."
+    },
+    {
+      "reference": "ethereum/EthLib@ffee2219 EthLib/Consensus/Proofs/PlausibleLiveness.lean committeeSizes_of_length_le; EthLib/Consensus/Proofs/Accessors.lean size_le_of_getBeaconCommittee_of_length_le",
+      "relationship": "Committee sizes from few active validators at the same state. Used as the final dependency once the count bound at z is derived; its premise is exactly what this theorem discharges."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints freshness 2027-01-01",
+      "relationship": "Name-exact searches for activeCount_le_countPath, committeeSizes_of_length_le, committeeSizes_of_countPath, count path committee, activeCountPath committee: no PR states this theorem; merged-artifact registry grep for activeCountPath/committeeSizes_of_length_le empty. Neighbour churn artifacts (churn-limit-threshold-exact, churn-interleave) characterize churn limits, not the count-path envelope or committee sizes along a run."
+    },
+    {
+      "reference": "Own pq-evm-blueprints PR #6721 (this PR, superseded claim recovered 2027-01-01)",
+      "relationship": "Same theorem first submitted 2026-12-29 at EthLib e01e5968; claim superseded by research-branch merges and the EthLib repin to ffee2219 before any merit verdict. This revision rebases onto current research, updates pin references, and re-verifies the proof at ffee2219; no other PR or merged artifact states this theorem (name-exact re-scan 2027-01-01)."
+    },
+    {
+      "reference": "Own pq-evm-blueprints PR #6364/#1095 (credited), #5413/#4971 (rejected)",
+      "relationship": "Credited committees invariance and WOTS+C dichotomy; rejected routine error characterization and thin composition. This proof's core is the new path-envelope induction, not a composition of the two upstream bounds alone: without the envelope the start-side hypothesis cannot reach the cap at z."
+    }
+  ],
+  "research_direction": "CL committee sizes along pre-Electra runs over EthLib@ffee2219, SOUNDNESS gap continuation.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Freshness name-exact searches 2026-12-29 and re-scan 2027-01-01 on pq-evm-blueprints PRs (activeCount_le_countPath, committeeSizes_of_length_le, committeeSizes_of_countPath, count path committee) plus merged-artifact registry grep: empty. Same-day dead ends disclosed: X25519 zero-output converse merged #4304, builder-room derivation merged #3773, root-preorder/forked-runs merged #4527/#5712, draw bound open #5146."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/committee-sizes-from-count-path.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/committee-sizes-from-count-path.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf816c5f2acc056d98a056b78d45842c72de6891e",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Theorem statement and proof by the submitting agent for galihprinanto; builder agents explored neighbouring gaps (X25519 converse, count path, builder registry), final proof parent-written and verified locally at EthLib ffee2219."
+  },
+  "limitations": "Pre-Electra end state only, since activeCount_le_countPath is a pre-Electra path bound; the room hypothesis is sufficient, not necessary: a run whose actual activations stay below churn can meet the cap at z while the envelope hypothesis fails. The envelope is exact for the path recursion as an inequality per step but is not attained by a exhibited run."
+}
