@@ -1,0 +1,75 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "When stale deposit branches become identical after any mix of deposits and reverts",
+  "claim": "Consider two EthLib DepositContract states with equal depositCount whose branch entries agree wherever that count has a set bit. Run any finite list of DepositCalls through DepositContract.deposit on each state. Keep the previous storage on error and continue. At every prefix, the resulting counts and getDepositRoot values agree. Every next call gives the same DepositEvent or the same DepositContractError, including its payload. More strongly, the two resulting branch entries at each level i are equal if and only if they started equal or some integer k strictly above the initial count and at most the final count has bit i set. Thus the count interval alone determines exactly which initial differences survive. No starting history, hash injectivity, room assumption or validity assumption on the calls is required.",
+  "novelty": "The existing single-push result identifies the written level but leaves the written node existential. Equal current roots also give no induction hypothesis for the next call. The new proof couples two insertFrom climbs. A carry happens only at an old set bit, so both climbs consume equal stored nodes. At the stop they store an equal node and the higher bits stay fixed. This propagates agreement at the new set bits. The single-push frame in the pinned library gives the converse for clear bits. Joining adjacent intervals of deposit counts gives the exact surviving differences over arbitrary histories, including reverts that leave the interval empty. For example a level that becomes live and then stale again stays synchronized even though its final bit is clear.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4823",
+      "relationship": "Closest result. A single push changes only the lowest set level, and agreement on live entries gives the current root. Uses the corresponding lemmas now in the pinned EthLib tree module. The new proof relates the values written by two insertions and characterizes equality after arbitrary further calls."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/DepositContract/Tree.lean",
+      "relationship": "Imports branch_of_pushLeaf_eq_ok, exists_pushLeaf_eq_ok, depositCount_of_pushLeaf_eq_ok and getDepositRoot_eq_of_branch_eq_at_set_bits. Adapts the private climb extraction argument to access the two successful insertions."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4713",
+      "relationship": "Classifies the first failure of one deposit. The paired execution proof uses the common validation path and equal counts to synchronize outcomes, then continues even after a revert."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4725",
+      "relationship": "Recovers requests from logs of successful calls. Here both stores may contain arbitrary stale values, errors are retained as outcomes and no logs are assumed."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5858",
+      "relationship": "Restarts the node-side DepositTree from a finalized snapshot. This result concerns the distinct DepositContract branch vector and determines when its physical entries agree."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#the-deposit-contract",
+      "relationship": "The deposit contract section describes present-root independence and the single-entry frame. This extends that rule through later storage updates."
+    }
+  ],
+  "research_direction": "IV-H parallel rule characterization for stateful EthLib consensus deposit processing.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/DepositContract/Tree.lean",
+        "title": "Proofs of the tree of the deposit contract",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "CC0-1.0. Reuses the pinned library lemmas for pushes and the current root, and adapts the extraction of a successful climb. All public statements use upstream types and operations.",
+        "priority_evidence": "This module ships in the pinned EthLib revision ffee2219."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4823",
+        "title": "EthLib deposit contract branch lifecycle",
+        "authors": [
+          "lijiayu4445"
+        ],
+        "relationship": "Prior result on the updated level and static root. The needed facts are available directly in the current pinned module.",
+        "priority_evidence": "Previously credited Blueprints PR #4823, record pr-4823-85ad1103bc85-9853fe51266d."
+      }
+    ],
+    "discovery_basis": "Reviewed the deposit contract section of SOUNDNESS.md, upstream open PRs, the credited proof index, research artifacts and Blueprints PR searches for pushLeaf, getDepositRoot and deposit contract. No paired continuation theorem with the exact interval criterion was found."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/deposit-contract-stale-branches.json",
+    "reproduce": "Run pnp check research/submissions/deposit-contract-stale-branches.json --lean under Policy v7 (88119c10), Lean 4.36.0 and EthLib ffee2219. Check DepositReplay.deposit_agreement_of_branch_eq_at_set_bits."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x64Fd8122a56C09a6219C515d9261817D31E97Dd6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "AI-assisted proof of paired carry propagation, exact survival of differences under a push, equal outcomes of deposit calls and composition over histories with reverts. Uses EthLib under CC0-1.0.",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    }
+  },
+  "limitations": "The model starts with equal counts and agreement at every set bit. Equality of roots alone is insufficient as a premise for this proof. The fold keeps the old storage on a failed call. It makes no claim about EVM bytecode, gas, balances, event log serialization or recovery of the initial branch from a root. The interval concerns successful deposit counts, not the number of attempts."
+}
