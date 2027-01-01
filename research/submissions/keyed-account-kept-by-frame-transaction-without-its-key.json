@@ -1,0 +1,75 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "From Hegota, a keyed account keeps its ether, nonce, code and key in a frame transaction it does not send that has no claim under its stored key",
+  "claim": "From Hegota, an EIP-8141 frame transaction that proves no claim under a keyed account's stored key, and that neither the account nor 0x8141 sends, leaves the account its ether, nonce, code and storage, over EthLib@ffee2219. A keyed account holds the indicator 0xef0101 || 0x8141 (isKeyedCode, Execution/Transactions/FrameKey.lean L27-29) and a key in its storage as a set-key frame writes it (keyWords, Transactions/SetKey.lean L37-41).\nTheorem KeyedHq.result; its statement uses EthLib definitions only. Take a fork from Hegota and a frame transaction that processFrameTransaction (Transactions/FrameProcess.lean L746-769) runs successfully from a state, with any block environment, fees and precompiles. Premises: A's code hash is keccak256 of the indicator, the state stores the indicator under it and no other code has that hash (the uniqueness premise of #6143); A's storage holds keyWords verifier key, with a key of 32 to 64 bytes; provesKey env verifier key (FrameKey.lean L73-78) is false; the sender is neither A nor 0x8141; A is not ENTRY_POINT or a protocol verifier and has no pending code; 0x8141 has no code and no pending code; and no call of a frame that the loop reaches (FramesVisit, framePrepare) reaches a creation at 0x8141 (ReachesAll). Then A's balance after is at least its balance before, its nonce, code hash and every storage slot are unchanged, and the indicator is still stored under its hash.\nSo within a frame transaction no frame and no contract at any depth can take ether from a keyed account, rotate its key or replace its code without a claim under that key. Covered: the native VERIFY default code at A (executeFrame L488-513, checkAccountKey FrameKey.lean L91-119), which refuses; nested calls to A, which follow the indicator to 0x8141 (bindDelegation, Evm/Call/Instructions.lean L72-99) and run its empty code; frame calls to A, which run no code (firstFrameCode, FrameKey.lean L42-47); APPROVE, which debits only its current target (Evm/Instructions/FrameData.lean L141); VOUCH, keyed set-delegate and set-key, which write only at the sender (FrameProcess.lean L520-552); atomic-batch rollbacks and skipped frames (runFrames L650-701).",
+  "novelty": "New here:\n1. A transaction-level result on EthLib's keyed accounts (FrameKey.lean and SetKey.lean, new at ffee2219): the stored key is the only authority over the account's ether, code and key in a frame transaction it does not send. Upstream proves per-frame facts only (executeFrame_keyedVerify_failure, executeSetKey_success, checkAccountKey_of_storeKey).\n2. Calls into a keyed account at any depth: they run 0x8141's code, so the proof carries 0x8141's empty code, and the absence of a creation there, through every step, rollback and frame.\n3. A key premise in place of upstream #7095's never-pays premise; as in #7095, the account does not send (notSender). Frames may aim at the account, with value and with payment flags.\nReused: the shape of upstream #7095's message-run argument (Proofs/Blocks/EoaEtherProvenance.lean, codeless accounts) and of EthLib's walk of the frame loop (Proofs/Transactions/FrameStorageInvariant.lean), copied and adapted; FrameKey.lean's private key-decoding helper extract_keyWords, copied.",
+  "limitations": "One frame transaction, not a run of blocks. Transactions sent by the account itself or by 0x8141 are not covered. That no other code has the indicator's hash is a Keccak-256 assumption, as in #6143. The creation premise reads the frames the loop reaches; it fails only for a creation whose address is 0x8141. The result is about ether, not tokens held in other contracts, and about EthLib's definitions at the pin, not a deployed client. The bundle is above 32,768 bytes, so the jury sees a summary, not the source.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6143",
+      "relationship": "Credited: a contract with no APPROVE, CALL, CREATE or SELFDESTRUCT byte keeps its ether in a frame transaction. Accounts with code that runs; keyed accounts and their stored key are not treated."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6162",
+      "relationship": "Credited: an EOA's ether, nonce and code move only with its secp256k1 claim. Codeless accounts only, at run level, covering transactions the EOA sends, with a secp256k1 claim premise; here the account holds the keyed indicator and the key is in storage."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/676",
+      "relationship": "Credited: a 38-byte storage-keyed account contract approves iff its claim holds, for one frame. A bytecode account and one frame; here EthLib's native keyed account and a whole transaction."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Transactions/FrameKey.lean",
+      "relationship": "Keyed accounts: isKeyedCode, firstFrameCode, provesKey and checkAccountKey, with SetKey.lean's keyWords, the objects of the theorem."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Transactions/FrameProcess.lean",
+      "relationship": "executeFrame, runFrames and processFrameTransaction, through which the theorem follows every frame."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/EoaEtherProvenance.lean",
+      "relationship": "Upstream #7095: the same kind of custody for codeless accounts that neither send nor pay; its message-run argument is followed and adapted here."
+    },
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/9d3f9505124460a9c2bfe1b5e3a78b052c1b16c1/EIPS/eip-8141.md#account-key",
+      "relationship": "EIP-8141: the account key, the default code and the delegation to it that keyed accounts implement."
+    }
+  ],
+  "research_direction": "EIP-8141 keyed accounts from Hegota: the stored key as the only authority over a keyed account's ether, code and key",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "priority_evidence": "Searched the open, merged and closed track pull requests on 2026-12-29, up to number 6754, titles and bodies, for keyed, FrameKey, SetKey, set-key, KEY_SLOT, 0x8141, stored key, provesKey, checkAccountKey, DEFAULT_ACCOUNT, default code, keyed account and custody, and the 1,708 credited records. The nearest are 6143, 6162, 676 and 3400. None treats EthLib's keyed accounts beyond one frame.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Transactions/FrameKey.lean",
+        "title": "EthLib, keyed accounts",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The keyed indicator, the key check and the first-frame code of keyed accounts, which the theorem is about."
+      },
+      {
+        "priority_evidence": "Searched the open, merged and closed track pull requests on 2026-12-29, up to number 6754, titles and bodies, for keyed, FrameKey, SetKey, set-key, KEY_SLOT, 0x8141, stored key, provesKey, checkAccountKey, DEFAULT_ACCOUNT, default code, keyed account and custody, and the 1,708 credited records. The nearest are 6143, 6162, 676 and 3400. None treats EthLib's keyed accounts beyond one frame.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Transactions/FrameProcess.lean",
+        "title": "EthLib, frame transactions",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "executeFrame, runFrames and processFrameTransaction, through which the theorem follows the transaction."
+      }
+    ],
+    "discovery_basis": "Searched the open, merged and closed track pull requests on 2026-12-29, up to number 6754, titles and bodies, for keyed, FrameKey, SetKey, set-key, KEY_SLOT, 0x8141, stored key, provesKey, checkAccountKey, DEFAULT_ACCOUNT, default code, keyed account and custody, and the 1,708 credited records. The nearest are 6143, 6162, 676 and 3400. None treats EthLib's keyed accounts beyond one frame."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/keyed-account-kept-by-frame-transaction-without-its-key.json",
+    "reproduce": "Run pnp check research/submissions/keyed-account-kept-by-frame-transaction-without-its-key.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa61c1b753b6Fd9542790f8991fF8f8a93d56173b",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Proved in Lean 4 over EthLib@ffee2219; axioms checked."
+  }
+}
