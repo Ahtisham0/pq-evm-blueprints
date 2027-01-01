@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "From Gloas through PQ a builder's ether leaves only for bids that passed its signature check or to the address that its registering deposit named",
+  "claim": "Over pinned EthLib@ffee2219, any preset, any config and any signature checks. Take any run of slots, signed blocks and fork upgrades that starts at a state g before Gloas and whose last step goes from x to y, with y at Gloas or later. BuilderHome.result says where the ether of the builders in the registry can go. Parts (1) to (3) need no other premise. (1) Origin. For every builder in the registry of y, at position i, one step of the run placed its execution address there. That step is either a block whose parent execution requests hold a builder deposit request, or the slot that upgrades to Gloas from a Fulu state that this slot reaches and whose queue holds a pending deposit. That deposit has the builder credential prefix, and the last 20 bytes of its credentials are the address. The pending deposit, and any request before PQ, passed the deposit signature check over its key, credentials and amount. Before that step the position was empty or its builder had balance 0. In every state after it, up to y, position i holds a builder with that same address. It also has the key of that deposit, as long as the upgrade to PQ does not lie in between: that upgrade gives builders new keys and keeps their address. (2) Outflow. If x is at Gloas or later, the balance at each position of the registry falls from x to y by no more than the sum of the withdrawals that the step charges under the index of that position. This also holds when a new builder takes the position. (3) Destination. Take a withdrawal that the step charges, with a nonzero amount and an index past the validator registry of y. It names a builder position i. Then its address is one that a deposit named for position i in the sense of (1), or an earlier block of the run carries a bid for position i whose value and fee recipient are the amount and the address of the withdrawal. That bid passed the check of its signature, under the key that position i held after the parent payload of its block. (4) The builder that signed is the one that pays. Let the payment quorum of the preset be positive, as on mainnet and minimal, with at least two slots in an epoch, and let each registry of y have at most 2^40 entries. Then in every state from the block of that bid up to y, position i holds a builder with the address of the one that signed, and with its key until the upgrade to PQ. So a builder with another address, or with another key while PQ does not lie in between, never pays for a bid of the builder whose position it took. So neither a top-up with other credentials, nor the upgrades to Gloas, Heze and PQ, nor the reuse of a position sends the ether of a builder elsewhere.",
+  "novelty": "SOUNDNESS.md names three gaps here: no theorem covers the address of a builder that the Gloas upgrade tops up (L15352), none says that a new builder is paid at the address its deposit names (L15361), and the theorem on the sweep does not cover the sweep inside a block (L15368). This closes them for whole runs through PQ, where the upstream registry relation stops. New in the proof: (a) a relation on registries that composes over the deposits of a block, names the one that placed each builder and the balance it found (Moves). (b) The same at the Gloas upgrade, from the pending deposits of the Fulu state that the slot reaches (gloas, upgrades). (c) An invariant: each queued withdrawal, pending payment and latest bid goes back to a checked bid of the run (Owes, block, slot, pq). (d) The payer stays: what a state owes is owed by builders with a balance, and only a position with balance 0 changes hands, so no debt passes to a new builder (Owes.alive, Holds.step). (e) An induction that carries all this and splits the run at the deposit and at the bid (walk). (f) No outflow outside the charged list (drain, outflow). Nearest: #4400 (credited) does the address for validators and leaves out builders. Here positions are reused, two upgrades write the registry, and bids are a second way out. #6585 (ours, credited) bounds how much a builder that stays can lose, not where an address comes from, whom a payment goes to, or that debts end with their builder. Open #6891 gives the registry of one upgrade call. Searched on 2026-12-31: 834 open PRs, all verdict titles, newer upstream commits.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/BuilderRegistry.lean",
+      "relationship": "Nearest in the library: builder_kept_or_replaced_of_chainSteps. From Gloas and before PQ, a builder keeps its address until a new builder takes its position. For the new one it says that some accepted credentials exist, not that a deposit of the chain holds them, and it crosses neither the Gloas nor the PQ upgrade. Not imported; the relation here is a new one."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/WithdrawalRun.lean",
+      "relationship": "Used: chargedWithdrawals_block, the withdrawals that a block charges are those that its state after the header expects. PaymentFactsRun.lean is used for the fact that the balance of each builder covers what it owes; it does not say who occupies a position or whose bid a debt is. The frame lemmas of BuilderDebtBid, BuilderDebtOperations, BuilderDebtSlots and UpgradePq/BuilderPayments are used for the fields that each step keeps."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4400",
+      "relationship": "Credited: the withdrawal address of a validator is set once, over any run. Its limitations leave out withdrawals of builders. Builders have another registry, deposit path and signature domain, their positions are reused, and bids pay third parties. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6585",
+      "relationship": "Credited, our own: the balance of a builder that stays falls by at most its old debt and its bids. A bound on the amount, for one builder, without the origin of its address or the recipient of a payment. A few single-step lemmas are taken over from it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5429",
+      "relationship": "Credited: the exact registry right after the Gloas upgrade, from the Fulu queue. One upgrade call. Open #6891, filed before this one, adds that the first valid deposit of a key gives the address and that later ones add to it, again for one call. Here that step is one of two origins, tied to the run and followed to its end. Neither is used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6509",
+      "relationship": "Merged: which deposits of one block count toward a builder key. Balances of one block, not addresses. #349 (credited) states for a single PQ top-up that the address stays. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6617",
+      "relationship": "Accepted on 2026-12-30, our own: an exited builder is paid out within a bounded number of blocks, to its own address. When, not whose address. Open #6878: the entries that a block takes from the queue are credited in full when the recorded list executes. It starts from the queue and does not ask which bid or builder an entry comes from. Neither is used."
+    },
+    {
+      "reference": "https://eips.ethereum.org/EIPS/eip-8282",
+      "relationship": "Builder deposit requests; its rationale says that a top-up cannot redirect the withdrawals of a builder. EIP-7732 adds the registry, the bids and the sweep. EIP-8530 states the PQ changes."
+    }
+  ],
+  "research_direction": "EthLib consensus: custody of builder stake over whole chains, from Gloas through PQ",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "SOUNDNESS.md at the pin says that no theorem ties the payout address of a new builder to its deposit, covers a top-up at the Gloas upgrade, or covers the sweep inside a block. Asked on 2026-12-30 where the ether of a builder can go over a whole run, and on 2026-12-31 whether a new builder can inherit a debt."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-where-the-ether-of-a-builder-can-go.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/ethlib-where-the-ether-of-a-builder-can-go.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3650f0ff52210b9199b7d96e92F9D39F85f415dE",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "claude-code",
+      "model": "claude-opus-5-6"
+    },
+    "contributions": "The Lean statement and the proof were produced by the claude-opus-5-6 agent in Claude Code; the contributor directed the work."
+  },
+  "limitations": "The theorem says that a deposit named the address. It does not say that the owner of the address agreed to it, or that whoever paid the deposit owns it. SOUNDNESS.md names that gap as well, and it stays open. From PQ no signature is checked on a builder deposit. For a builder placed there, the theorem says only that a deposit request of a block named the address. The signature checks are a parameter. That a signature passes the check does not show that the holder of the key made it; that is the unforgeability of the scheme and is not claimed. Part (4) needs the positive quorum, two slots in an epoch and the 2^40 bound; the other parts do not. It identifies the builder by its address, and by its key as long as the upgrade to PQ does not lie between the bid and the payment. The theorem does not count how often a bid is paid. Payment at most once is a separate theorem of the library, and #6585 bounds the amount. After the upgrade to PQ the key in the registry is a new one. No link to the key of the deposit is claimed there. Withdrawals of amount 0 are left out. So are withdrawals under an index below the number of validators; those concern validators and are the subject of #4400. The theorem does not say that a builder is ever paid, or when. That the execution layer credits the withdrawals is not covered. No run is constructed: the theorem holds for every run that meets the premises and does not say that one exists. The result is about the EthLib model; that clients agree with it is not proved here."
+}
