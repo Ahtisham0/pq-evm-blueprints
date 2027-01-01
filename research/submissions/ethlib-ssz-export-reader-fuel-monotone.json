@@ -1,0 +1,36 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "The SSZ export's value reader is monotone in its nesting budget: whatever it reads at one budget it reads identically at every larger one, MAX_NESTING included",
+  "claim": "SszExportFuel.result, over pinned EthLib@ffee2219. Serialization/Exports/Ssz.lean reads every Python value with Exports.valueOf MAX_NESTING, a budget of 256 levels. The definition's note justifies that number by saying the Python converter already bounds nesting at 64 levels. That justification silently assumes the reader does not depend on its fuel, and no theorem in the pinned tree says so. The theorem proves it: for budgets f <= g, every tagged Python value v and every value x, if valueOf f v = .ok x then valueOf g v = .ok x. The proof isolates one level of the reader as a function of the reader one level down, shows that level is monotone in that reader (through the mapM of a seq and the recursive read of a union payload), and closes by induction on the budget. So a budget only refuses values nested deeper than itself. It never changes an accepted value. The 64 levels Python admits and the 256 the export passes agree on everything either accepts, and serializeOf, deserializeOf and hashTreeRootOf, which all read at MAX_NESTING, return what any smaller sufficient budget would.",
+  "novelty": "Neither MAX_NESTING nor Exports.valueOf appears in any credited record of this track, and no open or closed PR by another account touches either (GitHub search on 'nesting budget', 'SSZ export fuel', 'MAX_NESTING'). The pinned Ssz proofs cover the codec (serialization, merkleization, descriptions), not the Python-facing reader or its fuel. This is a refile of our PR #5270. That PR was never judged on merit: it stopped at stage 1 because a proof step made Lean generate Except.map match auxiliaries outside the bundle namespace. This version proves the same law without unfolding the library's binds or the reader's equations.",
+  "prior_art": [
+    {
+      "reference": "EthLib@ffee2219 EthLib/Serialization/Exports/Ssz.lean: valueOf, MAX_NESTING, serializeOf, deserializeOf, hashTreeRootOf",
+      "relationship": "The reader the law is about, the budget it is called with, and the exported entry points that call it."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints PR #5270 (PowerVANO)",
+      "relationship": "Our own earlier filing of this law. It stopped at stage 1 on a namespace leak and was never judged on merit."
+    }
+  ],
+  "research_direction": "EthLib export layer: whether the fuel of a recursive reader changes what it reads",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "The cap screen: MAX_NESTING is a fuel parameter, not a protocol limit, and its own docstring argues for its safety with an unproved monotonicity claim."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-ssz-export-reader-fuel-monotone.json",
+    "reproduce": "pnp preflight PR_NUMBER --wait (6-checker Lean 4.36.0, Policy v7, ethlibLint). Theorem SszExportFuel.result over pinned EthLib@ffee2219; axioms propext, Classical.choice, Quot.sound. Artifact 6120 bytes, sha256 ebdfbecc656fb201560c89b55cb17a28813cf712e186b57ff6030f0e82b01ecb."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "PowerVANO, with AI assistance: statement, proof, the stage-1 diagnosis of the earlier filing, and duplicate checks."
+  },
+  "limitations": "It covers the value reader only. The type reader descOf has the same fuel question, and readType calls it at the same budget. That is not settled here. It does not characterise the depth at which a given value starts being accepted, so it gives no depth function. It says nothing about whether the Python converter actually bounds nesting at 64, which is outside EthLib."
+}
