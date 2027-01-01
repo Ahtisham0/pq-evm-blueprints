@@ -1,0 +1,97 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "One split tests each total budget for Glamsterdam CALL payment replay",
+  "claim": "Fix any Glamsterdam StateGasMeter frame template, any sequence of state debits and CALL payment inputs, and any final execution demand. Carry the remaining reservoir and recompute the child gas at each payment. Compute F backwards from the demand by ignoring state debits, subtracting any stipend with saturation, inverting the 63/64 cap and adding extra and memory costs. Given a funded split, any split with at least as much reservoir and total funds the sequence if and only if execution gas is at least F. Hence a total T admits some split exactly when T is at least F and the single split (F, T minus F) succeeds.",
+  "novelty": "A fixed grant misses changes in the amount forwarded when the initial split moves. Even equal totals can diverge because the reservoir bypasses the cap. A backward lower bound combines with a forward comparison. After spill the new counters still cover the previous total, and any lost grant is covered by the additional reservoir. The old grant witnesses that the request ceiling permits the suffix floor. This yields a common execution coordinate for all feasible totals.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2371",
+      "relationship": "Uses iterated inverse caps. We use the same scalar inverse for a lower bound and separately establish a two-counter transfer."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3187",
+      "relationship": "Spill changes the cap base. We derive payment reduction directly from EthLib and carry the new reservoir through every suffix."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4398",
+      "relationship": "One payment with caller reserve. Here the residual state reservoir follows the grant into further payments."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/792",
+      "relationship": "Independent state pool and inverse delivery. Reservoir spill and recomputed grants require a coupled comparison."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6556",
+      "relationship": "Earlier owner result for flat traces. No child cap or change of execution coordinate at a call."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6249",
+      "relationship": "Derives funding conditions for storage segments. The proof here addresses changes of grant under reallocation."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6726",
+      "relationship": "Fixes grants across compared paths. Here the grants are computed separately in each replay."
+    }
+  ],
+  "research_direction": "EVM refinement of CALL payment and state gas accounting",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2371",
+        "authors": [
+          "Finley110"
+        ],
+        "title": "EIP-150 nested-call gas frontier",
+        "relationship": "Uses iterated inverse caps. We use the same scalar inverse for a lower bound and separately establish a two-counter transfer.",
+        "priority_evidence": "Public Blueprints PR 2371 before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3187",
+        "authors": [
+          "bearbaba"
+        ],
+        "title": "Glamsterdam payCall exact",
+        "relationship": "Spill changes the cap base. We derive payment reduction directly from EthLib and carry the new reservoir through every suffix.",
+        "priority_evidence": "Public Blueprints PR 3187 before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/792",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "title": "Hegota CALL ladders",
+        "relationship": "Independent state pool and inverse delivery. Reservoir spill and recomputed grants require a coupled comparison.",
+        "priority_evidence": "Public Blueprints PR 792 before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6726",
+        "authors": [
+          "helvb"
+        ],
+        "title": "One fixed path tests whether a replacement EthLib meter can fund every nested path of the original",
+        "relationship": "Fixes grants across compared paths. Here the grants are computed separately in each replay.",
+        "priority_evidence": "Public Blueprints PR 6726 before this submission."
+      }
+    ],
+    "discovery_basis": "Derived from native payment and state charge equations at ffee2219. Owner CallGasIncrementProfile studied residue counts under high requests. This proof uses arbitrary requests and a suffix budget invariant. No imported research bundles."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/call-split-floor.json",
+    "reproduce": "Verify EthLib.Execution.Evm.payCall_split_floor using Policy v7 with EthLib ffee2219."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xAbfc1b8Bd5dd1a9C3383cf60c9388f35558B9BAD",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Al Amin scoped this work. Codex developed the mathematical argument and Lean formalization.",
+    "agent": {
+      "harness": "Codex",
+      "workflow": "Pinned native Lean development with local kernel export and intake checks"
+    }
+  },
+  "limitations": "Fixed payment replay at payCall and chargeState. Rows use interface inputs, including arbitrary cost arguments. Only the two live counters propagate to the next debit or payment. No refill, return, rollback, opcode reachability, transaction admission or ability to choose a split on chain is asserted."
+}
