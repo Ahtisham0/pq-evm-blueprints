@@ -1,0 +1,97 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "When does eth_createAccessList return code 800, and how many bytes can it return?",
+  "claim": "Suppose the first ChainView.runCall returns a setup and output at Berlin or later. For any replacement access list with n entries and k keys, add 2400n + 1900k to the intrinsic gas without a list, or 4180n + 4048k from Glamsterdam. From Pectra also check the calldata floor, adding 1280n + 2048k to it from Glamsterdam. The second request prepares exactly when both applicable charges fit the original gas limit g. Otherwise preparation gives intrinsicGasTooLow. The method returns RPC code 800 iff the generated list fails this test. Any answer contains that list. Its address and key bytes are zero below 23400 gas and at most 20 + 32 floor((g - 23400)/1900) above or at that threshold. From Glamsterdam use 16180 and 4048 instead.",
+  "novelty": "The existing classification leaves rejection of the second call as a premise. The gas price formulas alone do not show that every other preparation check still passes. I prove this for every replacement, including the change from a legacy request to type 1. I then distinguish code 800 from execution aborts and derive the byte bound on actual answers by charging at least one address for every nonempty list.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1936",
+      "relationship": "Classifies the method by the outcomes of the two calls. I decide the second preparation from the first call and characterize code 800."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4679",
+      "relationship": "Gives the list byte count and combined prices. I apply these prices to the RPC checks and bound the size of every returned list."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5857",
+      "relationship": "Compares the cost of single accesses with and without a list. Here both the intrinsic gas and the calldata floor constrain the next call."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/7091",
+      "relationship": "Bounds the combined count of priced transaction items by a quarter of the gas limit. I use the full address and key prices to bound their byte size in an RPC answer."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3564",
+      "relationship": "Classifies individual pricing components. The replacement test concerns the whole request, including its type and balance checks."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/7461",
+      "relationship": "Changes when the generated list keeps the block beneficiary. The proof uses the list returned by accessedList and assumes no particular exclusions."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/6233",
+      "relationship": "Derives activation of call fields from success. I show that installing any access list from Berlin preserves activation and the other checks apart from minimum gas."
+    }
+  ],
+  "research_direction": "Decide whether the generated access list fits the call and bound the number of address and key bytes in the reply.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Rpc/Estimate.lean#L186-L212",
+        "relationship": "Defines the method, including the second run with the list from the first.",
+        "title": "EthLib access list generation",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib source at e01e5968."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Rpc/Call.lean#L267-L364",
+        "relationship": "Defines the checks on a call and the conversion that infers the transaction type.",
+        "title": "EthLib call preparation",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib source at e01e5968."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Transactions/Validity.lean#L146-L183",
+        "relationship": "Defines the list prices and the number of bytes in its entries and keys.",
+        "title": "EthLib access list charges",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib source at e01e5968."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Transactions/Validity.lean#L55-L89",
+        "relationship": "I use the decomposition of intrinsic gas and the lower bounds on its base.",
+        "title": "EthLib proof of the terms of intrinsic gas",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib source at e01e5968."
+      }
+    ],
+    "discovery_basis": "I reviewed the adoption list and Blueprints index, then searched EthLib and Blueprints pull requests for createAccessList with gas, intrinsic, floor and 800, and prepareCall with accessList. I found proofs of list membership, pricing, the method branches and single-access costs. I found no count test that decides code 800 from the first run or bounds the raw list bytes in every answer."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-create-access-list-gas-budget.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-create-access-list-gas-budget.json --lean in the pinned Blueprints environment. Inspect EthLib.Execution.Rpc.ChainView.createAccessList_budget and its private helper proofs in the listed artifact."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "Codex prepared this contribution for evgk. Codex proved the replacement rule for call preparation, the code 800 equivalence for the method and the size bounds for returned lists."
+  },
+  "limitations": "The claim concerns typed calls with the same view, block parameter and node choices. A successful runCall can carry a revert or halt. Passing preparation leaves execution free to abort or to return an error in the answer. The theorem bounds accessListBytes, excluding JSON and RLP overhead. It makes no claim about gasUsed, savings, which lists can be generated or admission as a signed transaction."
+}
