@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Deposits to an exiting validator wait in the queue until it may withdraw, are then credited in full by a deadline, and leave only to its own address",
+  "claim": "Over pinned EthLib@ffee2219, any preset, config and signature checks. LateDeposit.result takes one chain: a run from a genesis state to a state x at Electra or later, on to a state m, and on to a state y before PQ, by slots and signed blocks. Upgrades may lie in it. Validator v is at index i at x and its exit epoch is set. (1) The wait. If the epoch of m is at most the withdrawable epoch of v at x, every pending deposit for the key of v that is queued at x is still queued at m, unchanged and as often as before. (2) The credit. Let m be at Fulu or later, and the validator be withdrawable and unslashed at m, with its key in neither the current nor the next sync committee. Take the first places of the queue at m, from 0 to place, with slots at most the first slot of the finalized epoch of m. Then at y there are a list waiting, part of these deposits and a prefix of the queue at y, and a list paid of withdrawals, such that: the balance of i at m plus the amounts of these deposits for the key is at most the balance of i at y, plus the amounts of those in waiting for the key, plus the sum of paid. If the epoch of y is past epoch(m) + floor(place / M) + floor(A / C), waiting is empty. M is MAX_PENDING_DEPOSITS_PER_EPOCH, A the sum of all amounts at these places, and C any positive whole number of increments within the minimum churn and the deposit churn caps of the forks on the way. On mainnet this is epoch(m) + floor(place / 16) + floor(A / 128 ETH). The validator at i is still unslashed at y. The withdrawal indices rise along paid, so none counts twice; each names i, pays the execution address in the credentials of i, and is expected by the state at the withdrawal step of a block of the run from m to y, which from Gloas on has a full parent, so that the step runs. The parts meet when m lies in the withdrawable epoch: the deposits kept by (1) are those in the queue that (2) starts from. x and m may be the same state. Premises: if the run of a part crosses into Gloas, its deposits for the key have no builder credentials, since Gloas gives such deposits to builders. In (2) also: the registry of y is within the limit of the preset, i is not a builder index, and the sync committee period, the withdrawal delay and M are positive.",
+  "novelty": "A validator can still get deposits after its exit starts. The queue puts them off, moves them behind newer ones, and credits them to a validator that no longer works. We found no theorem at the pin and no credited record that says they arrive. The nearest at the pin, Run.exiting_deposit_credit_zero, says that during the exit deposits credit such a validator nothing. That leaves open whether they are kept, and what comes after. Our merged #6284 bounds when an entry is first read; its limitations say \"The later wait of a postponed entry is not bounded\", and it does not say that a read entry is credited. Our merged #6500 keeps the balance of a validator that has left, and says nothing on the queue. The two together do not give this result. New in the proof: (a) pass_waits, ups_wait, waits: over a whole run, across upgrades, no deposit for the key leaves the queue, though each epoch may rotate it to the end. (b) credits, pass: a deposit read for this validator raises its balance by its whole amount, also with a bad signature or other credentials. (c) account: one conserved sum of balance, waiting deposits and withdrawals, by one induction in which queue, churn carry and balance move together, inside the epoch too. (d) free_later: a validator that has left, with no seat now or next, gets none later. #6500 needs the exit to lie up to 511 epochs back; here (2) can start in the withdrawable epoch. (e) onboard_keeps, queue_ups: the Gloas onboarding keeps these deposits in order. Searched on 2026-12-29: merged claims and 755 open titles for deposit, top-up, exiting, withdrawable, postponed.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6284",
+      "relationship": "Our own, merged: a finalized pending deposit is read by a deadline. Its lemmas on the queue are reused, and the deadline of (2) has the same form. It leaves the wait of a postponed entry open and does not say that what is read is credited. Both are done here for a validator that has left."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6500",
+      "relationship": "Our own, merged: the balance of a validator that has left falls only by withdrawals to its own address. Its lemmas on blocks and epoch stages are reused. It has nothing on the deposit queue, and asks for up to 511 epochs since the exit where (2) asks for no seat now or next."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5882",
+      "relationship": "Merged: the sweep pays a withdrawable validator its whole balance within a number of blocks, for a chain at Electra or Fulu. It says when the balance is paid; here it is shown that the deposits get into the balance. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/593",
+      "relationship": "Merged: one deposit step leaves the balance of a validator that exits and is not yet withdrawable alone. One step and the balance only; it does not say that the deposits stay queued, nor what happens afterwards. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1316",
+      "relationship": "Merged: one deposit step with a prefix of deposits to exiting validators, and what it does to the churn carry. It shows the rotation in one step; here the deposits are followed over whole runs. Not used."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/EpochPending.lean",
+      "relationship": "Used: processPendingDeposits_pass and passPendingDeposits_applied, the facts on one pass. processPendingDeposits_postponed_epochs there says which deposits one epoch puts off. Nothing there is about runs."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/FastConfirmation/PinDriftBound/Keys.lean",
+      "relationship": "Run.exiting_deposit_credit_zero: over a run that ends by the withdrawable epoch, deposits credit an exiting validator nothing. It bounds stake from above and does not mention the queue, so it would also hold if the deposits were dropped. Here they are kept, and credited in full later. Likewise deposit_credit_bound (BalanceSources.lean) bounds one credit from above only. Not used."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L15082",
+      "relationship": "Says that at the fork to Gloas a pending deposit with builder credentials and a valid signature makes a builder, even for the key of a validator. This is why such deposits are left out when the run crosses into Gloas."
+    }
+  ],
+  "research_direction": "EthLib consensus: what stake can lose along chains",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Asked on 2026-12-29 what happens to ether that is deposited to a validator after its exit started. The limitations of our merged #6284 left the wait of a postponed entry open; no theorem or credited record at that date answers it for runs."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-deposit-to-exited-validator-kept.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/ethlib-deposit-to-exited-validator-kept.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3650f0ff52210b9199b7d96e92F9D39F85f415dE",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "claude-code",
+      "model": "claude-opus-5-6"
+    },
+    "contributions": "The Lean statement and the proof were produced by the claude-opus-5-6 agent in Claude Code; the contributor directed the work."
+  },
+  "limitations": "The result follows from the consensus specification that EthLib models. Part (2) asks for a state where the validator is withdrawable and has no seat now or next. A validator that still has a seat in its withdrawable epoch meets this only later; until then it may lose balance for blocks it does not sign, also from a deposit credited in that time; that loss is not bounded here. Part (2) covers deposits in the queue at m with slots up to the finalized epoch of m. How long finality takes is not bounded. Slashed validators are covered by (1) only. Deposits with builder credentials that wait at the upgrade to Gloas are left out, since the upgrade can take them out of the queue. A deposit is meant from the moment it is in the queue; the step from the deposit contract to the queue is not treated. The bound on the balance is one-sided, and the deadline is not claimed to be attained. When the withdrawals come is not said (see #5882); a validator without an execution address in its credentials keeps the ether on its balance. The run ends before PQ. The pinned mainnet config schedules Gloas, but not Heze. No example run from genesis is constructed."
+}
