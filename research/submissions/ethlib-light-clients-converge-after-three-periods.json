@@ -1,0 +1,79 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Light clients that share updates agree on six fields after two period advances and on the whole store after three",
+  "claim": "Fix any preset, fork, configuration, signature checks and genesis validators root. A receipt pairs an update with the local slot at which the client calls processLightClientUpdate. A store takes its sync committee period from its finalized header. Two clients successfully call initializeLightClientStore with possibly different trusted roots and bootstraps. Each processes its own finite list of receipts successfully. Let K be the larger of the resulting store periods. Both clients then successfully process the same finite sequence of updates in order, possibly at different local slots. Suppose the first store reaches period K + 2 or later by the end of this sequence. Take any finite continuation of receipts that succeeds on the first store, including the empty list. The very same continuation succeeds on the second store at the same local slots. The output stores agree on the finalized header, the current and next committees, the previous and current maxima of signer counts and the cached best update. If the first output has period at least K + 3, the stores are equal, including their optimistic headers.",
+  "novelty": "The two clients need not start with a common committee, cache or signer counts. The first shared update that moves either finalized header past K must rotate both stores. It sets the same finalized header and next committee, resets the current count and clears the cache. These four fields stay equal. The next rotation promotes the common next committee and moves the same updated count into the previous period. Validation does not read the optimistic header, so acceptance of a continuation on one client suffices for both. The remaining difficulty is that an optimistic header can lead finality. The signature period check bounds each optimistic header by period K + 2 at the second rotation. After that, if only one client takes a candidate header, the other already has one at least as recent. Thus any disagreement stays within that bound. Once finality reaches K + 3, slot order rules out disagreement. This gives a sufficient progress condition without prescribing which updates cause the rotations.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L9591-L9645",
+      "relationship": "EthLib records slot order, rotation and the equivalence of processing and validation for one store. It also compares pairs of updates that move finality. Here two clients process a common sequence after independent histories."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/1e4e808bcd71785e0a50308797179efbcc8fe6e2/research/submissions/ethlib-light-client-shortest-committee-replay.json",
+      "relationship": "The shortest replay starts at the same bootstrap and accepts a further update after a selected prefix for its signature period. Here neither history needs to be a sublist of the other. A whole continuation transfers without selecting a prefix for each signature."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/1e4e808bcd71785e0a50308797179efbcc8fe6e2/research/submissions/light-client-four-receipt-store-replay.json",
+      "relationship": "Four receipts suffice to reproduce the store from the same initial state within one finalized period under committee and count conditions. This theorem compares different starting stores across period changes and does not shorten the log."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/1e4e808bcd71785e0a50308797179efbcc8fe6e2/research/submissions/committee-route.json",
+      "relationship": "The committee history result identifies the source of each installed committee in one execution, including timeout checks. Here the question is when two ordinary executions lose their dependence on earlier committees and signer counts."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/1e4e808bcd71785e0a50308797179efbcc8fe6e2/research/submissions/ethlib-light-client-honest-run-committee-continuity.json",
+      "relationship": "The honest run result derives acceptance and committee continuity for selected updates from a validated beacon run. Here shared acceptance is a premise. The conclusion concerns two stores and all later successful continuations of the first."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/1e4e808bcd71785e0a50308797179efbcc8fe6e2/research/submissions/light-client-fork-upgrade-commutes.json",
+      "relationship": "The upgrade result compares running the same events before and after upgrading one initial store. The two initial stores here need not be related by an upgrade, and both runs stay on one fork."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/1e4e808bcd71785e0a50308797179efbcc8fe6e2/research/submissions/light-client-safety-threshold-frontier.json",
+      "relationship": "The threshold result describes how the two signer counts govern the optimistic test and how rotation changes the threshold. Here the second rotation makes both counts equal across the two stores, even if the optimistic headers differ."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/1e4e808bcd71785e0a50308797179efbcc8fe6e2/research/submissions/optimistic-order.json",
+      "relationship": "The batch result varies the order of optimistic updates from a given store to classify reachable headers. Here the shared updates have the same order, and the question is how long a difference in optimistic headers can persist."
+    }
+  ],
+  "research_direction": "Consensus layer: convergence of light client stores after sync committee rotations",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/LightClient/Sync.lean#L486-L767",
+        "title": "EthLib light client initialization, validation and ordinary update processing",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "These functions define the two executions. The validation code selects its committee from the finalized period and never reads the optimistic header.",
+        "priority_evidence": "The pinned EthLib source defines the transitions and their receipt slot inputs."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/LightClient/Sync.lean#L340-L1096",
+        "title": "EthLib proofs of the light client transition rules",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "The proof uses the exact output fields for one successful step, the initial and preserved slot order, the validation window and the equivalence between processing and validation.",
+        "priority_evidence": "The pinned proof module supplies these single-step results independently of the comparison of two histories."
+      }
+    ],
+    "discovery_basis": "I compared the pinned EthLib transition proofs and soundness notes with the track records on committee histories, replay, upgrades and optimistic headers. I derived the thresholds by tracking which fields a rotation overwrites and how far an optimistic header can lead finality. The search concerns those sources, not a claim of priority across all literature. The proof uses no earlier submission as a dependency."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-light-clients-converge-after-three-periods.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-light-clients-converge-after-three-periods.json --lean with the track policy for EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Developed the convergence argument and Lean proof with AI assistance, using the EthLib light client, period and successful fold lemmas."
+  },
+  "limitations": "The histories use ordinary updates on a single fork, without forced updates or upgrades. Both clients must accept the shared sequence. Only the continuation has acceptance derived for the second client, and it uses identical receipt slots. The thresholds count advances of the finalized period, not elapsed time or numbers of messages. The theorem does not guarantee delivery or progress, prove the bounds minimal, or identify either store with the canonical chain."
+}
