@@ -1,0 +1,80 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "A node can rebuild the deposit tree from shuffled and repeated events and detect every missing deposit",
+  "claim": "Over pinned EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb, EthLibDepositArchive.result proves the following. For any successful run from the empty deposit contract, scan the stored events by their little-endian indices from zero to the final count exclusive. For any archive drawn from the run, a missing event forces the scan to return none. Otherwise it yields exactly the original event sequence. The roots computed from those event fields replay the entire final contract storage and build a consensus deposit tree whose root equals the contract deposit root.",
+  "novelty": "Proves index coverage and uniqueness from successful calls, including the bound that rules out index truncation. Uses that derived invariant to recover the entire sequence from a subset with arbitrary multiplicities and ordering. Then connects event-derived leaves to both contract replay and consensus tree construction.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4725",
+      "relationship": "Recovers calls from ordered execution request bytes. Here archive order and multiplicity are arbitrary and completeness is checked."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5858",
+      "relationship": "Identifies the ordered journal needed to resume a snapshot. This result constructs the order from indexed events starting at genesis."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4003",
+      "relationship": "Checks execution log intake and byte lengths. We start from typed events and prove omission detection and replay."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4421",
+      "relationship": "Composes two ordered leaf batches. We derive the leaf order from contract events before constructing the tree."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3393",
+      "relationship": "Studies proofs served by a built tree. This result establishes the origin of the tree and its agreement with the contract."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6001",
+      "relationship": "Bounds the validator registry using deposit counts. This proof uses the contract count to recover the complete event stream."
+    }
+  ],
+  "research_direction": "Connect execution deposit events to consensus tree reconstruction across unordered, overlapping archive deliveries.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "priority_evidence": "Checked indexed PRs through #6895 for DepositEvent, depositRequestOfEvent, deposit archives, unordered deposits, snapshot replay and SOUNDNESS 6579. Compared ordered log recovery and snapshot journal results.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L6579",
+        "title": "Events and the deposit tree",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Identifies reading contract events into the node tree as outside the model."
+      },
+      {
+        "priority_evidence": "Checked indexed PRs through #6895 for DepositEvent, depositRequestOfEvent, deposit archives, unordered deposits, snapshot replay and SOUNDNESS 6579. Compared ordered log recovery and snapshot journal results.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/DepositContract/Deposit.lean#L62-L90",
+        "title": "Successful deposit calls",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Connects a single deposit to its emitted fields, new count and pushed leaf."
+      },
+      {
+        "priority_evidence": "Checked indexed PRs through #6895 for DepositEvent, depositRequestOfEvent, deposit archives, unordered deposits, snapshot replay and SOUNDNESS 6579. Compared ordered log recovery and snapshot journal results.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/DepositContract/Tree.lean#L274-L278",
+        "title": "Contract and tree agreement",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Connects the two successful replays of the recovered leaves."
+      }
+    ],
+    "discovery_basis": "Checked indexed PRs through #6895 for DepositEvent, depositRequestOfEvent, deposit archives, unordered deposits, snapshot replay and SOUNDNESS 6579. Compared ordered log recovery and snapshot journal results."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/recover-deposit-tree-from-unordered-events.json",
+    "reproduce": "Run pnp check research/submissions/recover-deposit-tree-from-unordered-events.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC5Dcc18f5b320CBc9873c01Ba3df2876690D002C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Submitted by JspIIV; compiled with Lean 4.36.0, axioms checked."
+  },
+  "limitations": "Starts from the empty contract with successful calls. Assumes a trusted final count and that every archived event came from this same run. Authenticating logs, handling competing chains and decoding raw receipts are outside the result. The scan specifies correctness without a runtime bound."
+}
