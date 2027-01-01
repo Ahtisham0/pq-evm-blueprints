@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "A finite test for EthLib GossipSub promise counts under every shared lawful picker",
+  "claim": "Fix the time, scoring choices, two router outputs, one Boolean filter per output and a lawful baseline picker. Starting with empty score states, the filtered promise counts agree under every shared lawful picker iff they agree under the baseline and every change that selects a member at one decoded IWANT list in either output. A change acts on all occurrences of that list in both outputs.",
+  "novelty": "The substantive direction lifts single-list tests to arbitrary lawful pickers. Swapping two pickers on one complete list key preserves the sum of their two counts for each output. This lets the proof remove one differing key at a time, including repeated keys across peers. The number of comparisons is at most one plus the sum of decoded list lengths, counting duplicates.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4370",
+      "relationship": "opened, transition, audit and replay reconstruct the exact history and P7 for a supplied choice. Equivalence for every lawful choice requires handling the same decoded argument at multiple occurrences in both outputs."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3789",
+      "relationship": "Addresses retention and promise removal on decay, without quantifying over conformance of two outputs."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4452",
+      "relationship": "Reduces one report event to branches. Local classification does not eliminate combinations of lawful application choices."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5753",
+      "relationship": "Another finite conformance theorem, for fee percentiles. Here the test domain is functions on lists, and the argument uses exchange rather than ordered rational thresholds."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3331",
+      "relationship": "promise_fields, single_iwant and lawful_class compute a fixed picker and its obligations. The reverse implication across all shared functions is additional."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3371",
+      "relationship": "Deadline locality varies the followup parameter. It does not quantify over choices after ID-based cancellation."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5954",
+      "relationship": "oneHeartbeat separates cache states by probes. It has no list-key coupling or filtered promise account."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2983",
+      "relationship": "The internal promise_eq expands a fixed picker. Coupled changes across repeated keys and two outputs require the exchange identity."
+    }
+  ],
+  "research_direction": "Conformance of the promise input to the P7 heartbeat calculation in EthLib Networking Gossip Scoring across application choices.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Derived independently from the pinned EthLib definitions and baseline lemmas after searching public Blueprints records, open titles and available proof sources. Related work is listed in prior_art. The search does not cover unpublished work or every revision."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/iwant-picker-equivalence.json",
+    "reproduce": "Run pnp check research/submissions/iwant-picker-equivalence.json --lean in the pinned environment."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x51106dc53F1BDcCAc07aFcC62dc6092dcc096Be0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Devin developed the submitted Lean proof and comparisons. Codex reviewed the scope, checked the bundle independently and revised the description."
+  },
+  "limitations": "Filters are fixed independently of the picker. The same function is used on both outputs and at every occurrence. The result compares counts, without asserting equality of ordered records, all scores or future router behavior. Outputs need not be reachable. Normal wantedIds removes malformed and duplicate IDs. Necessity follows from lawfulness. The first-delivery P7 comparison is a separate local Lean application."
+}
