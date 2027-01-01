@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "A later sender nonce inside an EIP-7702 self-authorization range forces a failed receipt at full execution gas",
+  "claim": "Theorem SelfAuthorizationReceipt.result (dependencies [], no local definitions in its statement, importing EthLib.Execution.Proofs.Blocks.Replay at ethereum/EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb). Fix any execution fork, blockchain state chain, block, checkSeal flag, and body result r such that stateTransitionWith .none chain block checkSeal = .ok r. Take any two block transaction indices i < j with block.transactions[i]? = some tx and block.transactions[j]? = some later such that both recoverSender fork tx = .ok sender and recoverSender fork later = .ok sender for a common address sender. Suppose later.nonce.toNat <= tx.nonce.toNat + (acceptedBy chain.config.chainId.toNat sender (UInt64.ofNat tx.nonce.toNat + 1) tx.authorizations).length, where acceptedBy counts the in-scope authorizations of tx signed by sender sequentially from UInt64.ofNat tx.nonce.toNat + 1. Let prior be ((r.output.receipts.take i).map (fun x => x.2.cumulativeGasUsed)).getLast?.getD 0, the cumulative gas before position i (or 0 when i = 0). Then .glamsterdam <= fork, and there exists hb : .byzantium <= fork such that r.output.receipts[i]? = some (tx.type, makeReceipt (.status hb false) (prior + executionCapacity fork tx) []), where executionCapacity uses the default unlifted rules (LiftedRules.mk false false false false). This holds for any intervening transactions between i and j, including EIP-8141 frame transactions.",
+  "novelty": "Pinned EthLib results in SOUNDNESS.md (lines 3774-3792) and Replay.lean prove how an assumed execution error affects authority nonces, or treat a single self-authorization given failure and frame entry. Here the implication runs in reverse from two accepted transactions in one block to the earlier receipt, without assuming failure, inspecting the sender's starting code, or prohibiting intervening frame transactions. Splitting applyTransactions at j and then at i inside the j-prefix preserves receipt prefixes and propagates KeepsNonces forward across arbitrary intermediate regular or frame steps. Non-decreasing sender nonces across the suffix (KeepsNonces and processTransaction_sender_nonceAbove) force tx.authorizations to be nonempty, yielding fork >= Pectra and a non-creation call target. The inclusion check at j bounds the settled sender nonce of tx to at most tx.nonce.toNat + k (strictly below tx.nonce.toNat + 1 + k), where k is the acceptedBy self-authorization count. Because inclusion bounds tx.nonce below 2^64 - 1 and gas purchase sets the pre-call sender nonce to UInt64.ofNat tx.nonce.toNat + 1 without overflow, any call whose first frame starts would commit all k self-authorizations via toNat_add_length_acceptedBy before running frame code and preserve at least tx.nonce.toNat + 1 + k across reverts, pending code writes, fee settlement, and deletions. Only a non-aborting first-frame preparation halt remains, which aborts_of_prepareFirstFrame_of_lt_glamsterdam rules out before Glamsterdam. Returning the whole reservoir with zero refund and validation bounds equates gasUsed to executionCapacity fork tx, and prefix receipt length locates receipt i after prior.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/255a0b123e449404e1fa8c732cd14a5afda3ca2b/EIPS/eip-7702.md#behavior",
+      "relationship": "Normative EIP-7702 specification defining sender nonce increment before authorization processing and sequential authority nonce updates."
+    },
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/255a0b123e449404e1fa8c732cd14a5afda3ca2b/EIPS/eip-8037.md#gas-accounting-for-halts-and-reverts",
+      "relationship": "Normative EIP-8037 reservoir and execution capacity accounting making a Glamsterdam preparation halt charge executionCapacity while leaving nonces at the pre-authorization value."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L3774-L3792",
+      "relationship": "Documents first-frame halt nonce preservation and single-self-authorization error lemmas given an assumed failure, whereas this theorem infers failure and receipt fields from a later nonce."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/Replay.lean#L50-L223",
+      "relationship": "Supplies KeepsNonces (lines 50-52) and block-level sender nonce progression (lines 189-223) across regular and frame transactions, without deriving receipt status or gas."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Transactions/Replay.lean#L406-L459",
+      "relationship": "Proves processTransaction_selfAuthorization_of_error for one authorization assuming an error and started frame, rather than forcing failure and receipt gas from a later block transaction."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/da3eabbc7f9dffabbe307f9409be2d8d486558de/research/submissions/eip7702-failed-setcode-refund-from-account-writes.json",
+      "relationship": "Recovers the EIP-7702 refund counter before Glamsterdam given an assumed execution error and final account writes, whereas this result forces failure from Glamsterdam and derives receipt gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/4f68a3dc02e2cb787305e102b55b92d25f2bb615/reports/pr-5396-160a70a83062-24298c3a1923.json",
+      "relationship": "Classifies post-error authority state by splitting on FirstFrameHalts at processTransaction, whereas this theorem infers Glamsterdam and receipt failure from two block transactions without assuming an error."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/4f68a3dc02e2cb787305e102b55b92d25f2bb615/reports/pr-5676-5bd925d61bac-6cd6795994e8.json",
+      "relationship": "Enumerates prepareFirstFrame error variants and pre-Glamsterdam FirstFrameHalts absence without proving reachability or connecting two block transactions to a failed receipt."
+    }
+  ],
+  "research_direction": "Execution layer: EIP-7702 self-authorization nonce gap receipt characterization over EthLib state transitions",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Derived directly from pinned EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb block transition, authorization selector, and Glamsterdam preparation-halt accounting. Checked merged submissions at da3eabbc7f9dffabbe307f9409be2d8d486558de and pinned EthLib proofs and found no theorem inferring an earlier failed receipt and executionCapacity charge from a later sender nonce."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/eip7702-self-authorization-nonce-gap-forces-failed-receipt.json",
+    "reproduce": "Run pnp check research/submissions/eip7702-self-authorization-nonce-gap-forces-failed-receipt.json --lean inside pinned Policy v7 image ghcr.io/muncleuscles/open-math-full-lean-v7@sha256:835c210dbfd17dce8da34f575035e56783558edf84f8a96107e1bdb85c873003 (Lean 4.36.0, ethereum/EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb) and verify SelfAuthorizationReceipt.result with standard axioms only."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Formalized and verified the EIP-7702 self-authorization nonce-gap receipt theorem over pinned EthLib with AI assistance."
+  },
+  "limitations": "This is a one-directional implication with no converse: a failed receipt at full execution gas does not require a later transaction or a self-authorization list. Both transactions at indices i and j must have recoverable ECDSA signatures via recoverSender, so EIP-8141 frame transactions are covered only as intervening transactions between i and j. The theorem applies to accepted stateTransitionWith runs and is non-vacuous only at forks where stateTransitionWith can succeed (for example Glamsterdam, where a funded codeless sender signing a nonzero self-authorization with remaining gas strictly between 0 and 35,190 above intrinsic cost and zero reservoir halts preparation at nonce n + 1). Post-state balances, storage slots, and delegate code are not constrained beyond the receipt."
+}
