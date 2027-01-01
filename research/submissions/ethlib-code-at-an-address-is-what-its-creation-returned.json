@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "New contract code has one source: a creation at its own address returned exactly those bytes, and they stay, over any run of blocks from Dencun to before Hegota",
+  "claim": "Over pinned EthLib@ffee2219. Take any run of blocks that stateTransition accepts (ChainRunTo), from any chain, with each block at a fork from Dencun on and before Hegota, and any address whose code the first state can read (the code may be empty). DeployedCode.result says which code the address has after any number of the blocks. One of two things holds. (a) After any number n of the blocks, the address has no code, or the code hash from before the blocks, or the hash of the delegation of an EIP-7702 authorization that the address itself signed and that one of these n blocks holds. So it never got new contract code. (b) There are a block and bytes `output`, not empty and not a delegation, such that up to that block (a) describes the code, and after that block and every later one the address holds exactly `output`: the code hash is keccak256 of `output`, and the state reads `output` under it. This part has no condition on signatures: no authorization, call, creation, SELFDESTRUCT, system call or withdrawal in the later blocks changes the code. The only exception is a collision: other bytes with the same Keccak-256 hash as `output` exist. In (b) the theorem names the source. In that block, on the state where the block runs it, a transaction or a system call holds a creation at the address that ended without an error and returned `output`. If a frame of the run sent the creation, the address is the CREATE2 address of that frame's account, some salt and the init code that ran, or the CREATE address of that account and its nonce at that moment. Otherwise the message of the transaction is itself the creation. There is no premise on the code of any contract, on nonces, on signatures or on collisions.",
+  "novelty": "Credited #6307 follows a CREATE2 address up to the first creation there, and says in its limitations that it does not say \"that the creation succeeds, what code it leaves or what happens to the ether afterwards\". The library says that each code hash of a state is written, empty or its own from before (CodeOrigin), not by which run or at which address. This record gives the source: which run returned the bytes that an address holds. New in the proof: (a) a relation on the code at one address through every instruction, nested call, creation and rollback: new code can only be the output of a creation in this very run (run_code). (b) Code that the transaction did not create is never marked for deletion, by EIP-6780 (run_code). (c) Signatures without a premise: an authorization can replace no code or a delegation, but not contract code, and a creation never returns a delegation, by EIP-3541. So signatures appear only in the case where they set the code (delegate_T, message_T, tx_T, body_T). (d) From the hash back to the bytes: the relation carries that the state can read the code under the hash (R, K_set). (e) One block and one output for every prefix of the run (chain_code). What is not new: that contract code stays, once it is there, also follows from the invariant BlockChain.Reaches.goodAt of the library if no run stores a colliding code. It says nothing on how the code came. Nearest otherwise: #5517 (the form of each code), #5808 (which authorization can change a code). Searched on 2026-12-29: titles of 5,034 PRs, claims of 1,685 merged records and the GitHub search. None found on which run made the code of an address.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6307",
+      "relationship": "Credited, nearest. Same forks and the same kind of run. It ends at the first creation step at a planned CREATE2 address, with a signature by the address as an exception, and leaves open whether the creation succeeds and what code it leaves. Here: any address, the bytes that the creation returned, and that they stay whatever is signed. Its two lemmas on the address of a creation (launch_address, create_address) are reused with small changes; the main induction is another one."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/StorageInvariant.lean",
+      "relationship": "BlockChain.Reaches.goodAt keeps a known code and a storage invariant at an address, if no run stores a code that collides. It starts from code that is already there. Here the origin of the code is proved. Not used."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Transactions/CodeOrigin.lean",
+      "relationship": "Each code hash after the first frame is written, empty or from the block. It does not say which run wrote it, or that a creation at this address returned it. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5517",
+      "relationship": "Credited: from London each code along a chain is a genesis code or meets EIP-170, EIP-3541 and EIP-7954. It speaks of the form of codes, not of their source or of one address over time. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5808",
+      "relationship": "Credited: the code hash of an account with a nonce of at least 1 changes only with an authorization that it signed and whose nonce it has not passed. It says nothing on how contract code first appears, on its bytes or on reading it. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6457",
+      "relationship": "Credited: from Hegota, where code changes of accounts that the transaction did not create come from. Other forks, and creations are left out there, while they are the subject here. Not used."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Call/StepRules.lean",
+      "relationship": "Used: how one step changes the state, for each instruction. What a whole run leaves at one address is proved here. The steps of a transaction around its message come from Transactions/StorageAt.lean, which is about storage and not about code."
+    },
+    {
+      "reference": "https://eips.ethereum.org/EIPS/eip-1014",
+      "relationship": "The motivation of CREATE2: to interact with addresses that do not exist yet but can only hold code that a known init code made. The theorem proves this link for the model, for the output of the run. EIP-6780 is why the code stays, and why the theorem starts at Dencun."
+    }
+  ],
+  "research_direction": "EthLib execution: what a chain guarantees about contract code over any run of blocks",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Asked on 2026-12-29 what the limitations of credited #6307 leave open: which code a creation leaves at an address. EthLib keeps code that is there and says that code hashes are written ones; no theorem or credited record names the run that made the code of an address."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-code-at-an-address-is-what-its-creation-returned.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/ethlib-code-at-an-address-is-what-its-creation-returned.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3650f0ff52210b9199b7d96e92F9D39F85f415dE",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "claude-code",
+      "model": "claude-opus-5-6"
+    },
+    "contributions": "The Lean statement and the proof were produced by the claude-opus-5-6 agent in Claude Code; the contributor directed the work."
+  },
+  "limitations": "The bytes are what that run of the init code returned. The same init code can return other bytes in other surroundings, for example when it reads storage or calls another contract, so a CREATE2 address does not fix the code in advance. The code stays, but its behaviour can still change through storage, a proxy or a contract that it calls. That nobody can find a collision of Keccak-256, a signature for the address, or other inputs with the same address is not proved; these cases are named. In (b) the theorem names a creation at the address that returned these bytes in the transaction or system call; it does not say that this creation was the only one there. It does not say that a creation will succeed. For an address that is a contract before the blocks, (a) allows its old code or no code; that such code stays is the invariant of the library named in the prior art, and is not claimed here. The statement looks at the state after each block, not between the transactions of a block. Before Dencun, SELFDESTRUCT can delete a contract in a later transaction, and from Hegota accounts can set their own code and frame transactions exist; neither is covered. The result is about the EthLib model; that clients agree with it is not proved here."
+}
