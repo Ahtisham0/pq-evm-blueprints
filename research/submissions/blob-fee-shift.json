@@ -1,0 +1,48 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "The sharp uniform multiplier for EthLib blob fees after whole update fractions",
+  "claim": "Fix a natural number k. The largest natural multiplier m that works simultaneously for all EthLib BlobSchedules and excess pairs is fakeExponential 1 k 1. To work means that for each schedule with update fraction D and all natural x,y satisfying x + kD ≤ y, the native fee at y is at least m times the native fee at x.",
+  "novelty": "Rounding every term prevents direct use of the real exponential product identity. Convolve the native accumulator sequence at x with the unit-denominator integer sequence at k. Splitting each diagonal index between its two factors gives a recurrence inequality. The convolution starts at D, so the shifted native loop dominates every diagonal. A finite triangle covers the product rectangle before final division. At fraction one, x = 0 and y = k, the native computation attains the multiplier.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/6928",
+      "relationship": "The first two terms yield an absolute lower bound. Here the comparison retains the entire earlier fee."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/641",
+      "relationship": "Bounds approximation to a real exponential on mainnet. This result is exact for the integer recurrence across schedules."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4836",
+      "relationship": "Studies fee-one thresholds and schedule order. The shift varies the excess inside each schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6084",
+      "relationship": "Bounds the minimum fee and excess updates. The multiplier compares two nonzero fees at arbitrary excesses."
+    }
+  ],
+  "research_direction": "EIP-4844 integer blob fee calculation in the execution layer",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Asked how much growth survives all intermediate floors in the EIP-4844 recurrence. Derived a weighted diagonal inequality using the classical Cauchy product and the pinned EthLib accumulator, finite stopping and monotonicity theorems. Independent of my earlier fee-prefix tail estimate. No research bundles."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/blob-fee-shift.json",
+    "reproduce": "Check BlobFeeShift.blob_fee_shift_iff against EthLib ffee2219 under Blueprints v7."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xAbfc1b8Bd5dd1a9C3383cf60c9388f35558B9BAD",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Al Amin (alaminvyn) owns the contribution. Codex developed the argument, Lean proof and local checks.",
+    "agent": {
+      "harness": "Codex",
+      "workflow": "Standalone discovery and pinned Lean proof"
+    }
+  },
+  "limitations": "Sharpness is over the full EthLib schedule type. A fixed deployed schedule may have a larger minimum. This theorem compares inputs to one fee function, without asserting that both excess values occur on a chain."
+}
