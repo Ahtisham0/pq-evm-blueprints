@@ -1,0 +1,71 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "From Electra through PQ, the pending-deposit ledger with keys in registry form: which deposits a pass postpones, credits or loses, and why raw keys fail at PQ",
+  "claim": "Upstream's pending-deposit ledger carried to every fork from Electra, PQ included, over EthLib@ffee2219. Upstream's processPendingDeposits_accounting (Consensus/Proofs/Transition/PendingDepositAccounting.lean L174-220) holds before PQ only, and its rule for which deposits are postponed is false from PQ: a legacy deposit to a new key makes a validator that exits at once (depositExtras, Consensus/Transition/Operations.lean L521-534), so a later deposit of the same pass to that key waits.\nTheorem DepositLedger.result, stated over EthLib definitions only, for any preset, config and signature checks. Part (1): if processPendingDeposits (Transition/EpochPending.lean L147-177) takes state to after at a fork from Electra, the step reads a prefix of the queue; the queue after is the rest followed by the postponed deposits read, in order. A deposit read is postponed exactly when the first validator with its key in registry form (depositRegistryKey, DepositPubkey.lean L79-81) exits and is not yet withdrawable in state, or when the fork is PQ or later, MIN_VALIDATOR_WITHDRAWABILITY_DELAY is positive, no validator of state has that key, and the first earlier deposit of the pass to that key with credentials other than BLS has a legacy key. The others, with keys in registry form, satisfy upstream's DepositAccounting from the keys of state to those of after; with one balance per validator, balances grow by the credited amounts, and balances plus queue fall by the lost ones. Before PQ it states what upstream's theorem states.\nPart (2): a deposit of positive amount whose key no validator has but whose registry form one has (from PQ, a legacy key whose derived leanXMSS key is held), applied alone with success to a state with one balance per validator, satisfies no raw-key DepositAccounting with upstream's balance equation.",
+  "novelty": "New here:\n1. The postponement rule from PQ, exact for every pass: the postponed set depends on legacy deposits earlier in the same pass. Upstream states its pass filters for fork < PQ only (PassPendingDepositsFacts, Proofs/Transition/EpochPending.lean L543-596).\n2. The ledger with registry keys at every fork, and part (2), which shows that upstream's raw-key ledger fails from PQ.\nReused: upstream's DepositAccounting, processPendingDeposits_pass and fork-generic deposit lemmas; the fold over applied deposits follows upstream's foldlM_applyPendingDeposit_accounting, and the pass induction the shape of passPendingDeposits_applied. #1257 (closed unjudged) proves one instance of item 1, two deposits of one new legacy key; #5743 (open) one legacy top-up to a derived key.",
+  "limitations": "One epoch's pending-deposit step, not a run of epochs. Where the pass stops (churn, the per-epoch limit, finality) is not characterized: the prefix read is existential, and the churn used is not stated. The balance clauses need one balance per validator. Part (2) is about single-deposit inputs; that PQ states with such a deposit exist (an unregistered validator holds its derived key after the upgrade) is not constructed in Lean. The result is about EthLib's definitions at the pin, not a deployed client.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/PendingDepositAccounting.lean",
+      "relationship": "Upstream's ledger before PQ; its DepositAccounting is used unchanged and its theorem carried to every fork."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Transition/EpochPending.lean",
+      "relationship": "processPendingDeposits and passPendingDeposits, the step the theorem is about; Operations.lean's depositExtras makes a legacy validator exit at once."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1257",
+      "relationship": "Closed unjudged: from PQ a second deposit of one new legacy key in a pass is postponed. One instance of the rule proved here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5743",
+      "relationship": "Open: a deposit to a derived key and a later legacy deposit are credited to one validator. One instance of the top-up part (2) uses."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/593",
+      "relationship": "Credited: from PQ a pass leaves an exiting validator's balance alone. It does not say which deposits are postponed."
+    },
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/94433ac718cc93de3a0cc1ce674c019ccd4d1d5f/EIPS/eip-8530.md#execution-requests",
+      "relationship": "EIP-8530, Execution Requests (L54-58): a legacy deposit names the leanXMSS key derived from its BLS key and, if that key is new, creates a validator that is immediately exited."
+    }
+  ],
+  "research_direction": "Upstream EthLib#5566 PQ consensus: lifting upstream's before-PQ deposit accounting to PQ, with registry keys",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "priority_evidence": "Searched all track pull requests up to 6822 (every state, titles and bodies) and the credited records and bundles on 2026-12-30. Nearest: 1257 (closed unjudged), 5743 (open), 593.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/PendingDepositAccounting.lean",
+        "title": "EthLib, pending-deposit accounting",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Upstream's ledger before PQ, carried here to every fork."
+      },
+      {
+        "priority_evidence": "Searched all track pull requests up to 6822 (every state, titles and bodies) and the credited records and bundles on 2026-12-30. Nearest: 1257 (closed unjudged), 5743 (open), 593.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Transition/EpochPending.lean",
+        "title": "EthLib, pending deposits of an epoch",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The pass over the pending deposits, the step the theorem is about."
+      }
+    ],
+    "discovery_basis": "Searched all track pull requests up to 6822 (every state, titles and bodies) and the credited records and bundles on 2026-12-30. Nearest: 1257 (closed unjudged), 5743 (open), 593."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/pending-deposit-ledger-at-every-fork-with-registry-keys.json",
+    "reproduce": "Run pnp check research/submissions/pending-deposit-ledger-at-every-fork-with-registry-keys.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa61c1b753b6Fd9542790f8991fF8f8a93d56173b",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Proved in Lean 4 over EthLib@ffee2219; axioms checked."
+  }
+}
