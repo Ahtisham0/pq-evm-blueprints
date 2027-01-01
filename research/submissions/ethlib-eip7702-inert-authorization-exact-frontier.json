@@ -1,0 +1,75 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib EIP-7702 inert authorization exact frontier: a tuple changes nothing for every state and rest iff it is out of scope or unrecoverable",
+  "claim": "Proves InertAuthorizationFrontier.result directly over pinned EthLib@ffee2219 EthLib.Execution.Transactions.applyAuthorizations (import EthLib.Execution.Transactions.Authorization), the entry that applies a set-code transaction's EIP-7702 authorization list in order before its message runs. For every fork and chain, an authorization tuple at the head of the list leaves the whole result unchanged for every transaction state, accessed set, gas meter, paid-writes set and remaining list exactly when the tuple is out of scope for the chain (authorizationInScope is false, covering a foreign chain id and a nonce at the EIP-2681 bound) or its authority does not recover (recoverAuthority is none). The forward direction is sharp: an in-scope tuple with a recovered authority always leaves a trace, because step 4 of EIP-7702 puts the authority in the accessed set (the EIP-7928 account read) even when the tuple is then refused, and a failure after that point is an error rather than the unchanged result. So inert tuples are exactly the ones a transaction may drop without changing state, accessed addresses, refund, meter, paid writes, delegations or error outcome, with no wrapper types and no extra hypotheses.",
+  "novelty": "Rechecked 2026-12-30 three ways at the rotated pin: the research branch lists 1709 submission slugs and 1669 artifact slugs with no inert-authorization, authorization-inert or removable-authorization slug; the local bricks index has no InertAuthorization, authorizationInScope or recoverAuthority entry; GitHub open, merged and closed search for InertAuthorizationFrontier and inert authorization tuple returns nothing. The nearest neighbours are disclosed in prior_art: the credited duplicate-tuple idempotence, the open single-tuple gate classification, the block-access-list authority accounting, and the used-authorization code-change invariant. None classifies which tuples are removable from the list with the whole downstream result unchanged, for every state and rest.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Transactions/Authorization.lean",
+      "relationship": "Pinned source of applyAuthorizations, applyAuthorization, authorizationInScope and recoverAuthority; the theorem composes their exact head-tuple outcome, it does not restate an upstream proof."
+    },
+    {
+      "reference": "https://eips.ethereum.org/EIPS/eip-7702",
+      "relationship": "Normative EIP-7702 specification: tuples are processed in order, a tuple failing the chain, nonce-bound or recovery steps is skipped, and a recovered authority joins the accessed addresses before the code and nonce checks."
+    },
+    {
+      "reference": "https://eips.ethereum.org/EIPS/eip-7928",
+      "relationship": "Normative EIP-7928 block access lists: the account read of a recovered authority is recorded, which is the trace that makes an in-scope recovered tuple non-inert even when refused."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5100",
+      "relationship": "Credited duplicate-authorization idempotence over the same entry: a repeated tuple changes nothing. This result is the complementary exact frontier of which single tuples are inert for every state and rest."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1422",
+      "relationship": "Open single-tuple authorization gate classification; it classifies one tuple's gate outcome, not removability from the list with the whole downstream result unchanged."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1113",
+      "relationship": "Closed block-access-list accounting of loaded authorities over the same entry; it counts accessed authorities, it does not give the exact inert-tuple dichotomy."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5533",
+      "relationship": "Closed two-tuples-one-authority refund classification; distinct from the inert frontier, which quantifies over every state and rest for one head tuple."
+    }
+  ],
+  "research_direction": "EL set-code transaction processing: exact EIP-7702 inert authorization tuple frontier over pinned EthLib",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Transactions/Authorization.lean",
+        "title": "EthLib Execution Transactions Authorization",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Directly imported pinned definitions of applyAuthorizations and its authorization steps; the theorem and proof are original to this submission.",
+        "priority_evidence": "Pinned commit ffee2219818fbdc0d74e95989ac0fa97f3c796eb on ethereum/EthLib pq branch, confirmed in the current pq-evm-blueprints policy (sha256 88119c10) on 2026-12-30."
+      },
+      {
+        "reference": "https://eips.ethereum.org/EIPS/eip-7702",
+        "title": "EIP-7702: Set EOA account code for one transaction",
+        "authors": [
+          "EIP-7702 authors"
+        ],
+        "relationship": "Normative specification of the authorization list processing, chain and nonce scope, authority recovery and accessed-address step that the pinned EthLib entry implements.",
+        "priority_evidence": "EIP-7702 behavior steps for processing each authorization tuple in order, as cited by the pinned EthLib Authorization source."
+      }
+    ],
+    "discovery_basis": "Searched the 1709 research submission slugs, 1669 artifact slugs, the local bricks index and GitHub open, merged and closed PRs for InertAuthorizationFrontier, inert authorization, authorizationInScope and recoverAuthority on 2026-12-30; no equivalent statement was found, and the nearest neighbours are disclosed."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-eip7702-inert-authorization-exact-frontier.json",
+    "reproduce": "Lean 4.36.0, assembled form (module + public import EthLib.Execution.Transactions.Authorization + artifact source), lean --trust=0 -DwarningAsError=true exits 0; axioms [propext, Classical.choice, Quot.sound]. Local compile used the e01e5968 Authorization closure: applyAuthorization, applyAuthorizations, Delegations, payAuthorization, delegate and recoverAuthority are text-identical at ffee2219, and authorizationInScope and authorityAccepts differ only by the equivalent nonce coercion (auth.nonce < MAX_NONCE, account.nonce = auth.nonce). No sorry, native_decide or bv_decide."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x70d121A8BD9edd50D7446Ac7465d81897e9E9329",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "AI-assisted target selection, three-gate novelty check, proof and local verification."
+  },
+  "limitations": "Covers one tuple at the head of the authorization list, quantified over every state, accessed set, meter, paid-writes set and rest, at every fork; it does not classify reorderings, distinct tuples for one authority, or the charge amounts of an accepted tuple from Glamsterdam."
+}
