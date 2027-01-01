@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "More EVM message gas preserves full-grant calls and capped skips",
+  "claim": "Take any error-free EthLib processMessage run with a fresh StateGasMeter. On bytecode paths (not protocol verifiers or precompiles), every reachable running outer frame satisfies StateGasAllowed or has a charged CALL-family step granting sent children full requested gas before the stipend. Adding k to message gas at fixed reservoir yields the exact same frame with the new budget and gasLeft + k.",
+  "novelty": "Unlike one-counter Nat-meter runFrame replay requiring full grants on all calls, this handles StateGasMeter accounting, capped-skip refunds and whole processMessage replay with budget rebasing and precompile or protocol-verifier entry. Child inputs and replies follow from the smaller run alone, allowing GAS, nested calls and reverts.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L3383-L3385",
+      "relationship": "State gas comparison excludes message steps. Here callers resume after child replies."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Logic/MeterCall.lean#L70-L84",
+      "relationship": "Bounds kept and forwarded gas in one payment, without replaying child or caller."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Call/RebaseTop.lean#L268-L287",
+      "relationship": "Rebasing fixes initial gasLeft. Here both message budget and gasLeft increase."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/5cb7356bb1fb81e39484339367316757797d332d/EthLib/Execution/Proofs/Evm/Logic/MeterCall.lean#L1256-L1322",
+      "relationship": "Computes one skipped value CALL to an absent account, not two-budget processMessage replay."
+    },
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-150.md#L48-L57",
+      "relationship": "Call cap applies before the value stipend, matching EthLib."
+    },
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-8037.md#L113-L116",
+      "relationship": "State costs can draw on execution gas, and children receive full reservoir outside the cap."
+    },
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-8037.md#L166-L201",
+      "relationship": "Covers child rollback and repayment. Replay preserves the exact difference on resumption."
+    },
+    {
+      "reference": "https://github.com/misaka-eth/pq-evm-blueprints/blob/424a9f35bacc75e9eae27d106a5ff7111c74a998/research/submissions/full-grant-replay.json#L5-L7",
+      "relationship": "Nat-meter runFrame replay needing full grants on all calls. Here StateGasMeter tracks reservoir and spill across processMessage, and skipped calls refund extra capped grants."
+    }
+  ],
+  "research_direction": "EVM bytecode refinement across message gas budgets",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "The gap in SOUNDNESS.md suggested splitting calls by returnedReservoir. I compared the pinned EthLib proofs, related submissions and the upstream absent-account skip case, not all EVM literature."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-more-gas-preserves-full-grant-calls.json",
+    "reproduce": "Check theorem result with Lean 4.36.0 and the Policy v7 EthLib imports."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Developed the replay argument, Lean proof and submission with AI assistance."
+  },
+  "limitations": "Excludes outer GAS, TXPARAM, APPROVE, CREATE/CREATE2 and outer errors. Only sent children on bytecode paths need full grants. Skip charge records can differ. Reservoir, gas limits and txEnv stay fixed."
+}
