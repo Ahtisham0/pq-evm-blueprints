@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "A base fee that keeps a transaction out costs ether: over any run from London on, the supply pays for a fixed part of each such block, less one starting term",
+  "claim": "Over pinned EthLib@ffee2219. Take any run of blocks that stateTransition accepts (ChainRunTo), not empty, from any chain, whose first block is at London or later. The run may cross later upgrades, Glamsterdam included, and its gas limits may move as the protocol allows. PriceOut.result bounds the ether that the run costs by the base fees and gas limits in its headers. How full the blocks are, who built them and which transactions they hold does not enter the bound. Let the weight of a block be 5 times its gas limit, or 4 times from Glamsterdam. Let `ether` be the supply before the run plus the wei that its blocks create (createdWei). Let `start` be 512 times weight times base fee of the first block, plus 1071 times the sum of all weights. Then, in wei: (1) 63 times the sum over all blocks of weight times base fee, plus 449 times weight times base fee of the last block, plus 640 times the supply after the run, is at most 640 times `ether` plus `start`. (2) No block of the run holds a transaction, other than a frame transaction, whose maximum fee per gas is below the base fee of the block. (3) For every `cap`: 63 times `cap` times the sum of the weights of the blocks whose base fee is at least `cap`, plus 640 times the supply after the run, is at most 640 times `ether` plus `start`. These blocks need not be next to each other. So take a transaction with a maximum fee per gas and let `cap` be one wei more. By (2) the blocks in (3) are those that its price keeps it out of. By (3) each of them takes from the supply 63/128 of its gas limit (63/160 from Glamsterdam) at the price `cap` minus 17 wei, less a rounding of 17 wei for the gas of the other blocks and one amount for the whole run: 4 times the gas limit of the first block at its base fee (16/5 times from Glamsterdam). Example by arithmetic from (3): a gas limit of 60 million, 7,200 blocks (a day) and a base fee that starts at 100 gwei and is never lower. Then the supply before plus the wei created exceeds the supply after by more than 21,200 ether before Glamsterdam, and by more than 16,900 ether from Glamsterdam.",
+  "novelty": "EIP-1559 raises the base fee only for gas used above the target, and burns the gas used at the base fee. The library and credited records treat the burn of one block, or how far the fee can move over many steps. None says what a run of high base fees costs. New in the proof: (a) a potential. What a block burns pays for its target at its fee and for the change of 8 times target times fee, at any gas used, with all rounding (fee_step). (b) The potential moves to the gas limit of the child. A limit that rises by a 1024th in each block takes a part of the bound, and at an odd limit the fee rises by slightly more than an eighth; 63 of 64 parts are left (fee_rise, limit_step). (c) From Glamsterdam the header gas can exceed the gas that pays by a quarter, so the potential has a weight that falls once, and one induction covers runs across the upgrade (burn_step, share_le, potential_step). (d) The induction over accepted blocks with supply, created wei and both ends of the potential (run_step), and the cost of the blocks above any price (cap_le). Nearest: credited #6395 bounds a counter of blob gas by the blob fees burned. The blob fee is a function of that stored counter. The base fee has no counter: each fee comes from the last one with rounding, and the target moves with the gas limit. Credited #5780 and unsettled #6233 say how long a fee cap lasts when blocks are full; here is what it costs to hold the fee above it, for any number of blocks. Not new: part (2) follows from the inclusion check of the library. It is there to tie the bound to transactions. Searched on 2026-12-30: 786 open PRs, all verdict titles and the claims of merged records.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6395",
+      "relationship": "Credited, nearest. The blob fees burned along a run bound its excess blob gas, from Dencun on. Here: the execution base fee and the block gas limit, from London on, with a rule that rounds at each step and a target that moves. Both sum supplies over a run. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6233",
+      "relationship": "Closed on 2026-12-30 without settlement: a cap of m times the base fee survives n steps of the fee rule, up to twice the target each, exactly if 9^n <= m*8^n. #5780 (credited) shows for accepted blocks that twice the fee lasts six blocks. Both bound how fast the fee can rise, and neither says what high fees cost. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5128",
+      "relationship": "Credited: base fees near 2^256 along a run of accepted blocks; such blocks are empty and the fee falls into a band. It uses that no sender can pay such fees. Here the fees are ordinary ones and the supply pays. Not used."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/BaseFeeBound.lean",
+      "relationship": "One block: the next base fee is at most what the supply pays, and 4/5 of the header gas is burned at the base fee. Those steps are private there; the 4/5 step is done again in burn_step, in a form that keeps the supply after the block. Nothing there sums over a run."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/Supply.lean",
+      "relationship": "Used: stateTransition_supply_le, the supply after a block and its burned fees are at most the supply before and the created wei. For part (2), applyTransactions_checkInclusion of Blocks/BodyGas.lean is used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3701",
+      "relationship": "Credited: over k steps the base fee stays between (7/8)^k and about (9/8)^k of the first one. It is about the fee rule alone, like #642 and #1203. #4999 (credited) has the overshoot at an odd gas limit, bounded here in fee_rise from a lemma of the library. #6564 (credited) and #6716, #6744 (open) are also on the rule alone."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5388",
+      "relationship": "Credited: the exact change of the supply in one block. #6680 (open) sums it over Glamsterdam blocks from receipts. Neither relates the loss to the base fees and gas limits of the headers. Not used."
+    },
+    {
+      "reference": "https://eips.ethereum.org/EIPS/eip-1559",
+      "relationship": "The rule for the base fee, its burn, and the check that the maximum fee per gas is at least the base fee."
+    }
+  ],
+  "research_direction": "EthLib execution: what a run of accepted blocks costs in ether at given base fees",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Asked on 2026-12-30 what it costs to keep the base fee above the maximum fee of a waiting transaction. EthLib bounds one step of the fee and the burn of one block; no theorem or credited record joins them over a run."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-high-base-fee-costs-ether-in-every-block.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/ethlib-high-base-fee-costs-ether-in-every-block.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x3650f0ff52210b9199b7d96e92F9D39F85f415dE",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "claude-code",
+      "model": "claude-opus-5-6"
+    },
+    "contributions": "The Lean statement and the proof were produced by the claude-opus-5-6 agent in Claude Code; the contributor directed the work."
+  },
+  "limitations": "The cost is ether that leaves the supply, whoever pays it. Fees of ordinary users count too, so this is not the cost for one attacker. The bound is about price only. A builder can leave a transaction out at a low base fee, and that costs nothing here. The theorem does not say that a transaction with a high enough maximum fee gets in. A frame transaction names no maximum fee per gas, so part (2) leaves it out. If the first base fee is far above `cap`, the falling fee pays for part of the run: this is the term for the first block. For a short run it can exceed the whole bound, which then says nothing. The theorem may then be applied from a later block of the run. The supply can also fall by blob fees and other losses; the bound does not separate them. That the constants are close to the best is not proved. In an arithmetic model of the fee rule, the gas limit rule and the least burn, a search found counterexamples with 64 in place of 63, with 450 in place of 449, without the term for the first block and without the rounding. From Glamsterdam the factor 4 allows for refunds of a fifth in every block; a block without refunds costs more. No run is constructed: the theorem holds for every accepted run and does not say that one with given fees exists. Blocks before London have no base fee and are not covered. The result is about the EthLib model; that clients agree with it is not proved here."
+}
