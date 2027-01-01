@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Snap/2 reorg: exactly which stale accounts and slots must be erased before EthLib writePart for the entriesToFetch plan",
+  "claim": "Mend.repair, EthLib ffee2219. Request the accounts of entriesToFetch and the owners of its slots (A), but only planned slots whose owners exist at the new pivot (S). Given a State.PartOf download complete on A and S, assume missing accounts in A hold zero words at the target. Allow pre-erasure of whole missing accounts in A with storage and individual slots in S. The patched state after writePart agrees on A, S and all storage of missing A accounts, satisfies the per-field target-or-unrequested-old-pivot alternative, and inherits KeepsSlot wherever both pivots satisfy it, iff the masks include: (i) each missing A account previously present or with any old nonzero word omitted by the download; (ii) each S slot omitted despite an old nonzero word. Extra correct data in the download is allowed.",
+  "novelty": "At the pin, SOUNDNESS.md lines 16180-85 identifies the unproved node steps between choosing fields and applying the new lists; the same sentence is still on EthLib master. With the new pivot as target, the per-field clause supplies the kept premise of ChainRunTo.same_foldl_applyAccessList_of_reorg. A valid partial download may certify that a slot is zero by omitting it. writePart is additive, so completeness alone does not erase stale data. The proof distinguishes a missing owner (whole-address deletion, no slot query) from a missing slot at a surviving owner and an explicit zero entry. It proves necessity even for partial old storage without an account, and derives both repair interfaces from a concrete filtered state and the pinned merge.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L16180-L16185",
+      "relationship": "Identifies deletion of stale slots and absent accounts and suppression of their slot requests. This proves the exact state-patching condition, not the wire checks."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/AccessListRepair.lean#L494",
+      "relationship": "The upstream reorg theorem takes kept and held as premises. Derives the stronger per-field alternative and a sufficient transfer for the held premise; uses membership equations, not that theorem."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Network/SnapSync.lean#L39",
+      "relationship": "Uses the single-write projection laws. The unmodified overlay does not clear stale entries."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5459",
+      "relationship": "StorageRanges serving and verification rather than repair at a moving pivot."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5928",
+      "relationship": "Full page coverage, not pre-erasure for a sparse reorg reply."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5973",
+      "relationship": "Catch-up from authenticated block access lists; not the mask needed before merging downloaded parts."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6767",
+      "relationship": "Open. A downloaded part written after a list revives an account the list deleted, and a stale part account wins. There the part is what is stale. Here the part is correct, the node's older entries are stale, and the result is the exact set to erase first."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6777",
+      "relationship": "Open, same author. Whether a storage word after moving-pivot replay depends on the initial state. No reorganization, fetch plan or erasure."
+    }
+  ],
+  "research_direction": "EIP-8189 snap/2 recovery when a chain reorganization goes past the node's pivot",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Compared the entriesToFetch rule and reorg interface with the PartOf and writePart semantics. Derived the two omission conditions by tracing optional account and raw slot lookup through filtered maps."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/snap-reorg-repair.json",
+    "reproduce": "pnp check research/submissions/snap-reorg-repair.json --lean. "
+  },
+  "dependencies": [],
+  "attribution": {
+    "agent": {
+      "model": "openai/gpt-6.3-astra",
+      "harness": "openclaw"
+    },
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "The PR author used an OpenClaw AI coding agent to identify the repair interface, formulate the exact mask condition, prove it in Lean and run local checks."
+  },
+  "limitations": "State-level theorem given a correct part and the stated query plan. Necessity is for agreement on the specified domain plus the field guarantees, not eventual correctness after overwrites. KeepsSlot is transferred conditionally, not established for arbitrary pivots. Does not validate network answers, code bytes, the chain or the subsequent replay."
+}
