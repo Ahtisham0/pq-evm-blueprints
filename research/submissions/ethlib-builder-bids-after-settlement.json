@@ -1,0 +1,84 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Which bids become affordable when EthLib settles a builder’s epoch payments?",
+  "claim": "EthLib.Consensus.processBuilderPendingPayments_bid_coverage applies after any successful epoch settlement from Gloas. For each builder index let C sum its previous-epoch payments below the computed quorum. Post-settlement pending debt plus C equals the old debt. Every completed canBuilderCoverBid check remains error-free and every covered bid remains covered. For a registered builder with balance B and original required amount R equal to minimum deposit plus old debt plus bid, the bid becomes newly covered iff B < R ≤ B + C. The theorem gives both complete outcomes, including lookup errors, debt overflow with its exact amount, and overflow adding the minimum.",
+  "novelty": "This computes both bid checks from the initial ledger and one settled epoch, without assuming the amount of a debt change or any solvency invariant. Payments reaching quorum move from one debt list to another. The exact cancellation sum counts repeated entries in the first epoch, excludes the shifted second epoch and handles zero quorum. The result characterizes newly covered bids even when the original check produced an error. It distinguishes overflow of the debt conversion from overflow of the reserved total, in the order the implementation tests them.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/6251",
+      "relationship": "Classifies a single canBuilderCoverBid check. I apply the same arithmetic to both ledgers and identify exactly which bids change after the epoch step."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/7435",
+      "relationship": "Orders epoch releases by slot. I account for amounts across both lists and the bids made affordable when a payment misses quorum."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3600",
+      "relationship": "Accounts for the released list by builder. Here I track the debt that disappears across the actual step and both complete bid-check results."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3436",
+      "relationship": "Gives a cancellation equation at the separate upgradeToPq transition. The ordinary epoch settlement has a different selection and shift."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4133",
+      "relationship": "Analyzes repeated equal bids under an assumed debt increment. I derive the debt change directly from the epoch step for arbitrary bids."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3000",
+      "relationship": "Describes how the two payment fields are updated. I relate their combined change to the separate bid accessor."
+    }
+  ],
+  "research_direction": "Relate the epoch settlement of builder payments to the exact observable bid coverage frontier.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Transition/BuilderPayments.lean#L31-L63",
+        "relationship": "Defines the two-epoch window, the selection by quorum, the shift and the successful transition that I analyze.",
+        "title": "EthLib epoch settlement of builder payments",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib source at e01e5968."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Builders.lean#L98-L129",
+        "relationship": "Defines pendingBuilderTotal, the bounded debt conversion and the canBuilderCoverBid outcomes on both sides.",
+        "title": "EthLib builder debt and bid checks",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib source at e01e5968."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/BuilderPayments.lean#L47-L119",
+        "relationship": "I use processBuilderPendingPayments_spec, processBuilderPendingPayments_eq and shiftPayments_elements_toList for the exact ledger change.",
+        "title": "EthLib payment and withdrawal field updates",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib source at e01e5968."
+      }
+    ],
+    "discovery_basis": "I compared the pinned builder accessors and settlement proof with EthLib and Blueprints PRs for canBuilderCoverBid, processBuilderPendingPayments, releasedPayments and pendingBuilderTotal. Earlier work classified one check, a release list, an assumed debt trajectory or the PQ upgrade. I found no exact before-and-after theorem for bid coverage under the ordinary epoch step."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-builder-bids-after-settlement.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-builder-bids-after-settlement.json --lean in the pinned Blueprints environment. Inspect EthLib.Consensus.processBuilderPendingPayments_bid_coverage and its private helper proofs in the listed artifact."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "Codex prepared this contribution for evgk. Codex designed and checked the per-builder debt equation, exact error comparison, preservation laws and newly affordable bid interval."
+  },
+  "limitations": "One successful processBuilderPendingPayments call on typed EthLib states. This isolates the payment step. Other steps of a block or epoch can change balances, pending debt or the registry. A positive cover check alone does not establish bid validity or inclusion. The result assigns no probability to missed quorum or overflow on reachable states."
+}
