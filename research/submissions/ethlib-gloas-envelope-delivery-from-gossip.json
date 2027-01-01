@@ -1,0 +1,97 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "When an up-to-date peer stores the exact message of a Gloas payload envelope that passes gossip",
+  "claim": "Fix any preset, configuration and fork from Gloas onward. Take a partially synchronous execution of honestForkChoice with fixed signature checks, block sources, committee assignment and genesis time. The sender and receiver both start from the store that getForkchoiceStore successfully builds from the same anchor state and block. At event index i the sender has a signed execution payload envelope in its view. The envelope passes validateExecutionPayloadEnvelope on the sender store with the given seen keys and block hash function. Let r be its beacon block root. At index k, at least one network delay has elapsed since the later of the time at i and the network stabilization time. The receiver is UpToDate at k and holds a block of this fork other than the anchor block at r. The sender at i and receiver at k agree on the block at every root where both hold a block. Every sidecar returned for r at a sampled index must name r. For each such sidecar there must be an index j <= k, seen keys and a subnet for which validateGloasDataColumnSidecar accepts it with the source setup, the receiver state at j and the time at j converted to UInt64. Then the receiver payload map at k holds exactly the fork and the envelope message at r if and only if both conditions hold: (1) The column source returns an array for r, and either the block bid has no blob commitments or the array contains a sidecar for every sampled index at r. (2) The execution engine returns success with true on the new payload request built from the envelope message and the bid commitments in order.",
+  "novelty": "A verified root does not identify which message the receiver stores. For necessity, the proof traces the exact map entry back through receiver events. The anchor has no payloads. A change to this entry requires a successful envelope insertion with this message, even if the root was already verified. Block retention and agreement of the states after a block recover the same bid at insertion and at k. The handler checks then give the source response, coverage and engine answer. For sufficiency, gossip checks the bid in the sender block, but the receiver handler reads the latest bid and header in the state after the block. Agreement at shared roots and reachability connect those reads and recover the header root. Each sampled sidecar can pass gossip at a different event. Block retention ties its shape and cell proofs to the same commitments at k. These facts give a successful handler step without assuming that either node imported the envelope. Gossip acceptance and agreement show that the sender holds the same non-anchor block as the receiver. Both nodes therefore belong to the honest set, since only honest validators can change the anchor store in honestForkChoice. Partial synchrony puts the signed envelope in the receiver view. Since an up-to-date store cannot change under that step, inserting the message must leave the exact entry already in place.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/BlockAgreement.lean#L714-L746",
+      "relationship": "The network theorem starts with a verified root at the sender and concludes receiver verification or an honest collision. Here agreement on common block entries is a premise. The sender only needs the envelope in view and gossip acceptance. The conclusion tests the exact stored message in both directions."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L8901-L8913",
+      "relationship": "The local reveal result for a constructed bid and signed envelope from the post-quantum fork leaves delivery open. It also explains why a bid without blob commitments still needs a column response. Here the question concerns a peer after the network delay, from Gloas onward."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/1e4e808bcd71785e0a50308797179efbcc8fe6e2/research/submissions/pq-honest-payload-reveal.json",
+      "relationship": "The local equivalence follows a successful block import and matching builder and signing calls. It takes the data check as a condition. Here envelope gossip and separate sidecar checks reduce the remaining data condition to a response and sample coverage."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/3f8f006d789bdc2acd394355c8c39a18fe96e926/research/submissions/honest-builder-envelope-all-forks.json",
+      "relationship": "Its fourth conjunct gives an all-fork local admission equivalence for a constructed honest builder envelope after block import. Here the envelope starts from sender gossip in a network execution without builder construction and tests exact stored message delivery."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/1e4e808bcd71785e0a50308797179efbcc8fe6e2/research/submissions/ethlib-honest-proposer-payload-is-accepted-end-to-end.json",
+      "relationship": "The proposer result derives execution acceptance for a payload built on a matching execution chain. Here the envelope need not come from that construction. The engine answer is a necessary part of the criterion for a peer to hold the message."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/1e4e808bcd71785e0a50308797179efbcc8fe6e2/research/submissions/ethlib-ptc-duty-to-peer-delivery.json",
+      "relationship": "The committee delivery theorem follows a signed vote to the availability flags in each assigned seat. This result follows a payload envelope to the payload map and accounts for the column source and the execution engine, not committee assignments to seats."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/1e4e808bcd71785e0a50308797179efbcc8fe6e2/research/submissions/ethlib-envelope-block-match-frontier.json",
+      "relationship": "The matching theorem classifies local field comparisons between an envelope and a block. Agreement of those fields alone does not answer when a peer holds the message."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/1e4e808bcd71785e0a50308797179efbcc8fe6e2/research/submissions/ethlib-agreed-payload-is-never-dropped-by-honest-nodes.json",
+      "relationship": "The persistence result starts with honest heads on a revealed payload and controls later head choice under vote bounds. The present result concerns the entry at one receiver event, without a premise or conclusion about the head."
+    }
+  ],
+  "research_direction": "Consensus layer: delivery of execution payload envelopes from gossip to the fork choice store",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Gossip/Payload.lean#L67-L159",
+        "title": "EthLib gossip checks for signed execution payload envelopes",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "The sender check reads the block and its state. The proof extracts the bid, slot, parent, timestamp, withdrawals and signature checks from acceptance.",
+        "priority_evidence": "The pinned function defines the envelope acceptance premise independently of fork choice import."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Gossip/Sidecar.lean#L230-L274",
+        "title": "EthLib gossip checks for Gloas data column sidecars",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Each successful check supplies a block lookup and the shape and cell proof checks against the bid of that block.",
+        "priority_evidence": "The pinned validator checks full columns against the block in the store at validation time."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/Handlers.lean#L3275-L3319",
+        "title": "EthLib forward and reverse rules for the envelope handler",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "These rules connect a single successful call to data validation, envelope verification and insertion into the payload map. The proof uses both directions at different receiver events.",
+        "priority_evidence": "The pinned module proves the update rule and separately describes the sampled data check."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/BlockAgreement.lean#L160-L307",
+        "title": "EthLib agreement of block states and the origin of verified roots",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "The proof uses agreement of block states both across nodes and across events of one node. The induction for a verified root motivates tracking a particular message instead.",
+        "priority_evidence": "The pinned provenance theorem identifies an envelope that first verified the root, not the current value at that root."
+      }
+    ],
+    "discovery_basis": "I compared the pinned EthLib gossip validators, fork choice proofs and soundness notes with the track records on reveal, block matching, peer delivery and payload persistence. The distinction between first verification and the value held later led to the reverse implication for a specific message. This search covers those sources, not all literature. The proof imports no prior submission."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-gloas-envelope-delivery-from-gossip.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-gloas-envelope-delivery-from-gossip.json --lean with the track policy for EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Developed the delivery criterion and Lean proof with AI assistance, using the EthLib network model, block state agreement and handler rules."
+  },
+  "limitations": "The execution uses one fork and fixed sources shared by the nodes. The theorem assumes a receiver that is already up to date and holds the non-anchor block. It does not show that a receiver reaches that state. Gossip acceptance is a check on the indicated inputs, not a log of gossip calls. The sidecar condition applies to every returned sidecar at a sampled index, even when the bid has no commitments. With no blob commitments, no returned sidecar at a sampled index can pass gossip for this block, while an empty returned array remains admissible. The theorem does not guarantee a response, sample coverage or engine acceptance. If sources.sampled root is empty, the sidecar gossip premise and sample coverage hold vacuously, but storing the message still requires an array from sources.columns root. If sources.columns root is none, the sidecar premise holds vacuously and both sides of the equivalence are false, so the receiver cannot hold the message. The lookup identifies the message, not the signature, and says nothing about canonical inclusion."
+}
