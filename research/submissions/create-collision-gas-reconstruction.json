@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "From Glamsterdam, replaying a CREATE or CREATE2 address collision with any meter: exact gas cutoff, burn and RPC step cost",
+  "claim": "Replay.splitGas at EthLib ffee2219, StateGasMeter. Suppose stepWithCharges reports an EIP-684 creation-address collision at or after Glamsterdam. Recover the create instruction, operands, post-frame z and price P: base plus kind-specific hash cost, init-code word cost and range expansion. For EVERY replacement meter m, rerunning this createStepWithCharges on the frame with m gives outOfGas below P execution gas. Otherwise at L=m.gasLeft-P it returns the same address collision with burn L-floor(L/64) and the very same next frame z except for its meter, now m with gasLeft=floor(L/64). The original gasLeft is P plus reported burn plus retained gas; the original RPC stepCost is P when stepError is none.",
+  "novelty": "What does a collision trace tell a caller about reruns? The returned charge is enough to replay a concrete creation over every alternative execution/state gas split, including the equality boundary with zero gas burned. Proving that requires transporting the actual operand pops, memory growth, address derivation, account reads, nonce change and zero push through repricing. The new-account charge vanishes on this branch and neither spill, reservoir, baseline nor committed gas changes the cutoff. The logger identity follows from that execution, not just expanding the logger's subtraction.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Interpreter.lean#L345",
+      "relationship": "Uses stepWithCharges_collision to recover the successful execution of the charged creation instruction."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Call/Create.lean#L302",
+      "relationship": "Upstream recovers the address and nondeployability from a collision. Uses its zero new-account state price lemma, not a replay result."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Rpc/TraceGas.lean",
+      "relationship": "The ordinary stepCost_next rule excludes creation. Here the exact cost is grounded in the step and yields the rerun cutoff."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5961",
+      "relationship": "Describes the logger's gasHeld difference minus collision correction, not the exact operand-dependent price, full meter or execution for every replacement meter."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1005",
+      "relationship": "Static/init-code checks and nonce effect, not the counterfactual charged step."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5363",
+      "relationship": "Arithmetic of createMessageGas alone; no interpreter, rerun or frame transport."
+    }
+  ],
+  "research_direction": "EIP-684 creation failures, EIP-8037 state gas and execution-client tracing in EthLib",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Compared the RPC burn correction with createStepUsing. Inverted a charged launch, preserved all non-meter fields through re-execution and solved the charge and grant arithmetic."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/create-collision-gas-reconstruction.json",
+    "reproduce": "pnp check research/submissions/create-collision-gas-reconstruction.json --lean. "
+  },
+  "dependencies": [],
+  "attribution": {
+    "agent": {
+      "model": "openai/gpt-6.3-astra",
+      "harness": "openclaw"
+    },
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "The PR author used an OpenClaw AI coding agent to identify the replay property, prove it over EthLib in Lean and run local checks."
+  },
+  "limitations": "Conditional on an observed collision charge. Re-execution starts at createStepWithCharges for its decoded kind, not at transaction entry; the rest of the frame is fixed. No claim of transaction-level gas monotonicity, reachable test vectors, normal deployment, or nonzero burn. The RPC cost conclusion requires a nonexceptional reported step."
+}
