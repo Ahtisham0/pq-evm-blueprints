@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Two-request tests determine the order of direct EVM child requests",
+  "claim": "For every fork, lawful meter, bound, MessageRunner and within-bound starting frame, there is a duplicate-free list containing exactly the caller and message pairs issued by running StepBy-reachable frames. Assign arbitrary errors to any subset of pairs and leave the other replies unchanged. Native runFrame returns the first assigned error in list order or its exact original result if no assignment applies. A duplicate-free list is this list if and only if it predicts the result for every assignment supported on at most two pairs.",
+  "novelty": "The final result alone can hide a child request, including when execution already aborts. The proof obtains a first-error rule from all eight interpreter cases and matches membership to direct reachability. It then separates different initial keys with two error values, separates the empty list by avoiding the baseline result, and removes common heads while preserving two-key tests. This establishes order identification without assuming an audit or observing a trace.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3954",
+      "relationship": "Transports execution under agreement on all common inputs. Here changed replies are allowed and exact order is recovered."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6669",
+      "relationship": "Proves confinement from an audit. Membership alone leaves the order of two distinct keys unresolved."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6843",
+      "relationship": "Earlier work by the same owner realizes independent choices by splicing. This proof uses no splicing or gas separation lemma and requires no SpecUnder contract."
+    }
+  ],
+  "research_direction": "EVM interpreter refinement and direct child request order",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3954",
+        "authors": [
+          "huangyuting88"
+        ],
+        "title": "EVM frame loop observer and bound refinement exact",
+        "relationship": "Transports execution under agreement on all common inputs. Here changed replies are allowed and exact order is recovered.",
+        "priority_evidence": "Public Blueprints PR 3954 before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6669",
+        "authors": [
+          "helvb"
+        ],
+        "title": "Characterize every reachable EVM child request from an EthLib SpecOn contract",
+        "relationship": "Proves confinement from an audit. Membership alone leaves the order of two distinct keys unresolved.",
+        "priority_evidence": "Public Blueprints PR 6669 before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6843",
+        "authors": [
+          "alaminvyn"
+        ],
+        "title": "Independent child replies characterize EthLib message contracts for every lawful gas meter",
+        "relationship": "Earlier work by the same owner realizes independent choices by splicing. This proof uses no splicing or gas separation lemma and requires no SpecUnder contract.",
+        "priority_evidence": "Public Blueprints PR 6843 before this submission."
+      }
+    ],
+    "discovery_basis": "Derived from runFrame_induct and StepBy at EthLib ffee2219. The missing converse asks what the returned errors determine about request order. No imported research bundles."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/evm-request-order.json",
+    "reproduce": "Verify EthLib.Execution.Evm.Logic.runFrame_request_order using Policy v7 with EthLib ffee2219."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xAbfc1b8Bd5dd1a9C3383cf60c9388f35558B9BAD",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Al Amin scoped this work. Codex developed the mathematical argument and Lean formalization.",
+    "agent": {
+      "harness": "Codex",
+      "workflow": "Pinned native Lean development with local kernel export and intake checks"
+    }
+  },
+  "limitations": "The order records first occurrences. It gives no multiplicities or nested execution trace. The tests range over the native runner interface, with no assertion that every substituted runner is a deployed implementation. The theorem does not bound the number of tests or claim that two keys are necessary for particular bytecode."
+}
