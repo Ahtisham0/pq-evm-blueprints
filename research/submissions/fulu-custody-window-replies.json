@@ -1,0 +1,84 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "A Fulu node can answer every requested custody column in its advertised window from retained samples",
+  "claim": "Over pinned EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb, EthLibCustodyReplies.result proves the following. After any finite history of successful custody advertisements at strictly increasing slots, the final sampling search yields a custody list. For every by-root request for these columns of eligible Fulu blocks, a valid response exists with precisely the requested root and index pairs in order, including repetitions. Each entry comes from a retained sidecar with successful header inclusion, shape and KZG checks. If the final group count fits the sampling floor, the same conclusion applies to older eligible blocks.",
+  "novelty": "The last advertised availability slot forces the same custody count at every relevant earlier sampling step. Below the sampling floor, coverage holds independently of the slot. The proof carries that fact through successful block handling to the actual sidecar header root, constructs an ordered response across many blocks, and proves both completeness and acceptance by the response checker. Membership and length checks alone allow an empty reply.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5933",
+      "relationship": "Tracks count and sequence number across advertisements without deriving which historical block samples can answer a request."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2103",
+      "relationship": "Covers custody requirements and advertisement semantics rather than historical response construction."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3927",
+      "relationship": "Describes the sampling wrapper before handlers run. Here actual onBlock success supplies the sidecar witnesses."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3916",
+      "relationship": "Relates a sampler to sidecars built by a producer, without a changing custody history or a by-root response."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2138",
+      "relationship": "Classifies local response validity. Our output also covers every requested occurrence and identifies a verified source sidecar."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2501",
+      "relationship": "Addresses the response export interface rather than constructing a complete answer from accepted blocks."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6771",
+      "relationship": "Aligns stored column sources with returned envelopes for Gloas stores. Here a Fulu node answers every requested custody column of its advertised window, across changes of its group count."
+    }
+  ],
+  "research_direction": "Connect PeerDAS custody advertisements, sampled Fulu block processing and by-root response validation.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "priority_evidence": "6454 PRs through #6849. Compared advertiseCustody, earliestAvailableSlot, withSampling, custody history, sampling and custody columns, DataColumnSidecarsByRoot, custody response and SOUNDNESS 8652.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L8640-L8653",
+        "title": "Custody advertisement and retention",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The model describes advertisements but leaves retaining and serving old columns to implementations. Retention is explicit here."
+      },
+      {
+        "priority_evidence": "6454 PRs through #6849. Compared advertiseCustody, earliestAvailableSlot, withSampling, custody history, sampling and custody columns, DataColumnSidecarsByRoot, custody response and SOUNDNESS 8652.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/Sampling.lean#L53-L86",
+        "title": "Fulu sampling at block acceptance",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Supplies sidecars for earlier sampling selections from the original sources."
+      },
+      {
+        "priority_evidence": "6454 PRs through #6849. Compared advertiseCustody, earliestAvailableSlot, withSampling, custody history, sampling and custody columns, DataColumnSidecarsByRoot, custody response and SOUNDNESS 8652.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ReqResp/Validity.lean#L521-L528",
+        "title": "By-root response validity",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Discharges the protocol check after constructing every requested pair in order."
+      }
+    ],
+    "discovery_basis": "6454 PRs through #6849. Compared advertiseCustody, earliestAvailableSlot, withSampling, custody history, sampling and custody columns, DataColumnSidecarsByRoot, custody response and SOUNDNESS 8652."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/fulu-custody-window-replies.json",
+    "reproduce": "Run pnp check research/submissions/fulu-custody-window-replies.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC5Dcc18f5b320CBc9873c01Ba3df2876690D002C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Submitted by JspIIV; compiled with Lean 4.36.0, axioms checked."
+  },
+  "limitations": "Fulu only. One node ID, preset and configuration. Advertisement slots strictly increase and each update succeeds. SAMPLES_PER_SLOT is below NUMBER_OF_CUSTODY_GROUPS and the final sampling selection succeeds. Every requested root names a fresh blob-bearing block accepted by onBlock with the selection at a history index at or after the block slot. Its slot is in the advertised window unless the final count fits the sample floor. The original per-root sources are retained. This proves existence of validated response records with sidecar witnesses, not storage persistence, network delivery, or physical backfill."
+}
