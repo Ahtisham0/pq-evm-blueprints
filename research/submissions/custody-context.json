@@ -1,0 +1,44 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Which PeerDAS custody scans are interchangeable after every partial selection?",
+  "claim": "Fix a configuration and count k below its group count. Compare two node IDs with any fuel budgets. For every duplicate-free list of at most k in-range groups, run collectGroups from that list and sort each success as in getCustodyGroups. The responses agree for all such lists, including exact errors, if and only if the two empty-start custodyScan lists agree in order after taking k entries.",
+  "novelty": "Sorting hides order and fuel errors hide identities. The empty response fixes the truncated length. At a first difference after i common entries, at most i + 2 groups must be avoided. Choose k − i − 1 other groups. Both searches now succeed and the differing entries survive sorting. Conversely each skipped entry already occupies a slot in the initial list, so no entry beyond k can affect any response.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/6075",
+      "relationship": "We use the pinned collectGroups_eq_custodyScan evaluation theorem. It gives a single response, leaving open which ordered information all sorted responses determine."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/766",
+      "relationship": "Characterizes fuel and failure for one search. We separate two scans at a single fixed count across partial selections."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/949",
+      "relationship": "Bounds unions across shifted starts. We compare arbitrary starts and fuels by every partial selection."
+    }
+  ],
+  "research_direction": "PeerDAS custody selection under partial accumulators",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Asked what survives sorting and failure in the native custody interface. Derived the finite separating lists independently. Compared the pinned proofs, credited custody entries and public searches for custody, custodyScan and collectGroups. These searches cannot cover unpublished work."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/custody-context.json",
+    "reproduce": "Check EthLib.Consensus.DataAvailability.collectGroups_sorted_context_iff at EthLib ffee2219 under Blueprints policy v7."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xAbfc1b8Bd5dd1a9C3383cf60c9388f35558B9BAD",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Al Amin scoped this work. Codex developed the mathematical argument and Lean formalization.",
+    "agent": {
+      "harness": "Codex",
+      "workflow": "Pinned native Lean development with local kernel export and intake checks"
+    }
+  },
+  "limitations": "This covers the accumulator interface. No claim that every partial selection occurs in a node run, or that an empty-start response alone determines the scan. The all-groups shortcut is excluded."
+}
