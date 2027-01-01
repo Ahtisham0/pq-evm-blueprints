@@ -1,0 +1,88 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "PQ: accepting a bid that skips a full head payload certified at a peer requires conflicting validated PTC votes",
+  "claim": "For every preset, configuration, signature checker, block source map, anchor state and block, peer and statement types (with decidable peer equality), signed-statement relation, send relation, honest peer set, and post-quantum fork (both Glamsterdam and PQ active), consider a forkChoice network execution e starting from getForkchoiceStore config a b = ok anchor. Let peers u and w both start at anchor, let left := (e.world n).state u and right := (e.world k).state w at arbitrary event indices n and k, and let N := (ptcSize preset fork).toNat.\n\nAssume that left.blocks and right.blocks agree on every root present in both maps. Suppose left certifies both positive payload committee majorities for a block root r, with left.payloadTimeliness r true = ok true and left.payloadDataAvailability r true = ok true. Suppose right selects the full node of r as head (right.getHead config fork = ok { root := r, payloadStatus := full }), holds right.blocks[r]? = some { fork := fork, value := block }, and accepts a signed execution payload bid under validateExecutionPayloadBid config checks seen right g bid nowMs = ok accept whose parentBlockRoot differs from block.parentRoot and whose parentBlockHash differs from the block hash of block's signed execution payload bid.\n\nThen there exist a common post-state s at fork for r, a payload timeliness committee c with getPtc config s g s.slot = ok c, a Boolean axis blobs selecting either blob data availability or payload timeliness, and a seat set seats : Finset (Fin N) satisfying 2 * (N / 2 + 1) <= N + seats.card. For both Boolean values yes (peer u at event n when true, peer w at event k when false), the ending store holds blockState? fork r = some s, and every seat i in seats has an earlier event j < endAt and a message m such that, with stj := (e.world j).state v, Message.payloadAttestation g m lies in (e.world j).view v, m.data.beaconBlockRoot = r, m.data.slot = s.slot, i lies in ptcPositions c m.validatorIndex, the message bit along axis blobs equals yes, stj.blockState? fork r = some s, stj.validatePtcMessage config checks s m i.pos = ok (), and stj.onPayloadAttestationMessage config checks g m false = ok ((e.world (j + 1)).state v).",
+  "novelty": "Existing EthLib and merged proofs analyze a single store's reveal decision, a single store's vote batch, or single-receiver forward seat retention: ProposalAt.extendsPayload_of_timely in BuilderReveal.lean assumes positive majorities already hold in the proposer's store, and pq-ptc-delivery-retention-under-synchrony traces forward retention under partial synchrony and UpToDate.\n\nThis theorem holds in any forkChoice execution (covering honestForkChoice directly without assignment or genesis-time hypotheses) and joins bid gossip validation, full-head payload verification, cross-store block-state agreement, and the post-quantum wire-only vote rule across two observations of one execution, without synchrony or UpToDate. A full head certifies local verification in right, so skipping its payload hash forces a strict negative majority on timeliness or blob availability. Execution.blockStates_eq aligns s and the N-seat arrays across both stores, yielding seats with 2 * (N / 2 + 1) <= N + seats.card. Backward origin induction over forkChoice uses Store.addBlock_votes_of_pq to rewind all handlers and recover the validated wire message on each side for every seat in seats.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/94433ac718cc93de3a0cc1ce674c019ccd4d1d5f/EIPS/eip-7732.md#fork-choice-changes",
+      "relationship": "Defines payload nodes, PTC timeliness and availability voting, and full-node head selection."
+    },
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/94433ac718cc93de3a0cc1ce674c019ccd4d1d5f/EIPS/eip-8530.md#removed-features",
+      "relationship": "Removes in-block payload attestations at PQ, leaving wire messages as the only PTC vote writer."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Gossip/Bid.lean#L196-L226",
+      "relationship": "Characterizes isBidCompatibleWithHead. Combined with full-head verification to force a negative PTC majority."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/ForkChoice/BlockAgreement.lean#L161-L179",
+      "relationship": "Execution.blockStates_eq identifies post-states across two peers agreeing on shared blocks."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/ForkChoice/Handlers.lean#L2174-L2190",
+      "relationship": "Store.addBlock_votes_of_pq shows PQ block import initializes PTC vote arrays to unset entries."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/fb9f3589d3eef00770d76dd6a974d72bd12cc2b2/research/submissions/pq-ptc-delivery-retention-under-synchrony.json#L5-L7",
+      "relationship": "Traces forward single-receiver PQ seat retention under partial synchrony and UpToDate rather than backward cross-observation conflict origins from bid acceptance."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/1ebf923e9f24e9b77ebc33d9c99b3d25f6d5ef65/research/submissions/ptc-batches.json#L5-L7",
+      "relationship": "Studies single-store batch permutations rather than cross-store bid-gossip conflicts traced through honestForkChoice."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/cfea799f122cefadfd328800939d23565e36dfa0/research/submissions/eip7732-builder-reveal-join.json#L5-L7",
+      "relationship": "Connects single-store positive majorities to proposal payment rather than cross-observation bid skipping."
+    }
+  ],
+  "research_direction": "IV-G: Post-quantum consensus fork-choice and bid-gossip accountability over EthLib",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Gossip/Bid.lean#L409-L412",
+        "title": "Bid gossip head compatibility extraction",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "Extracts isBidCompatibleWithHead from an accepted validateExecutionPayloadBid call.",
+        "priority_evidence": "isBidCompatibleWithHead_of_validateExecutionPayloadBid_eq_accept at EthLib@e01e59681bcd."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/ForkChoice/Head.lean#L1320-L1332",
+        "title": "Payload verification implied by full head selection",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "Establishes isPayloadVerified on right, excluding the unverified fallback in shouldBuildOnFull.",
+        "priority_evidence": "Store.isPayloadVerified_of_getHead at EthLib@e01e59681bcd."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/ForkChoice/BlockAgreement.lean#L161-L179",
+        "title": "Cross-store post-state equality under block agreement",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "Identifies the stored post-state of root r across both stores.",
+        "priority_evidence": "Execution.blockStates_eq at EthLib@e01e59681bcd."
+      }
+    ],
+    "discovery_basis": "Derived directly from EthLib bid compatibility, full-head verification, block-state agreement, and PQ wire-only vote rules. No prior submission is imported or ported."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-pq-full-head-bid-ptc-conflicts.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-pq-full-head-bid-ptc-conflicts.json --lean using the pinned Policy v7 image ghcr.io/muncleuscles/open-math-full-lean-v7@sha256:25ea569acb06a5aa50d75a95fd838f7f98125c736376414c64d0ecba7d9be406 to check theorem result against ethereum/EthLib@e01e59681bcd8bafc31f57d379922995829e2a2c."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Formulated the cross-store bid-gossip conflict theorem, proved the post-quantum wire-vote origin induction, and verified the formal Lean proof with AI assistance."
+  },
+  "limitations": "The theorem applies from the post-quantum fork onward, where blocks no longer carry in-block payload attestations, and assumes that the two peer stores agree on any block root present in both maps. Its conclusion bounds overlapping committee seats rather than distinct validator identities because one validator index may occupy multiple seats in a committee. It certifies passing wire validation calls under the supplied signature checker without assuming cryptographic unforgeability, network synchrony, or an on-chain slashing rule."
+}
