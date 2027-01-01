@@ -1,0 +1,80 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Every lost Beacon history answer is covered by a reported rollback across an honest receiver trace",
+  "claim": "Over pinned EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb, EthLibHistoryCache.result proves the following. Fix any interval of ordered observations of one honest fork-choice receiver. Cache a successful ancestor root at any slot through the first tip. Either the final head still covers that slot and returns the same root, or an intervening chainReorg names both consecutive heads and has depth at most the old slot with old slot minus depth strictly below the query. This includes skipped slots, multiple reorganizations and observations with unchanged heads.",
+  "novelty": "Derives a client guarantee across growing stores from the actual event producer. A decreasing slot argument excludes false agreement from exhausted fuel. A common walk preserves every earlier block-root answer even when payload statuses differ. Transport and interval induction turn these facts into a concrete eviction witness without a stable finality assumption.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6217",
+      "relationship": "Bounds one event by stable finality. Here the checkpoint may move and the conclusion covers an entire client history."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1930",
+      "relationship": "Establishes single Gloas depth semantics. The present proof transports arbitrary older slot answers between changing stores across many batches."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6078",
+      "relationship": "Reconstructs execution logs with a filter. This addresses Beacon ancestor roots and rollback depth in the network model."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2025",
+      "relationship": "Classifies one chainEvents invocation. The witness here locates a rollback across an arbitrary receiver interval."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2617",
+      "relationship": "Concerns event export wrappers rather than persistence of ancestor responses."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4348",
+      "relationship": "Studies invalidation and failed event production. This theorem concerns history retained across successful observations."
+    }
+  ],
+  "research_direction": "Justify conservative cache invalidation from Beacon reorg notifications across a network execution.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "priority_evidence": "Compared chainEvents_reorg_iff, reorg stream, subscriber, ancestor, commonAncestorSlot, cached ancestor, no reorg, reorg depth and SOUNDNESS 13589 and 13591 with the local index through #6709 and local packages.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L13589-L13591",
+        "title": "Beacon event depth and block identity",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Specifies the depth convention and the distinction between a block root and its payload."
+      },
+      {
+        "priority_evidence": "Compared chainEvents_reorg_iff, reorg stream, subscriber, ancestor, commonAncestorSlot, cached ancestor, no reorg, reorg depth and SOUNDNESS 13589 and 13591 with the local index through #6709 and local packages.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/BeaconApi/ChainEvents.lean",
+        "title": "Common ancestor walk",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The proof derives sufficient fuel and agreement through the returned slot from the actual walk."
+      },
+      {
+        "priority_evidence": "Compared chainEvents_reorg_iff, reorg stream, subscriber, ancestor, commonAncestorSlot, cached ancestor, no reorg, reorg depth and SOUNDNESS 13589 and 13591 with the local index through #6709 and local packages.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/Network.lean",
+        "title": "Block retention in executions",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Transports successful ancestor walks between observed network states."
+      }
+    ],
+    "discovery_basis": "Compared chainEvents_reorg_iff, reorg stream, subscriber, ancestor, commonAncestorSlot, cached ancestor, no reorg, reorg depth and SOUNDNESS 13589 and 13591 with the local index through #6709 and local packages."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/beacon-history-cache-rollback-coverage.json",
+    "reproduce": "Run pnp check research/submissions/beacon-history-cache-rollback-coverage.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC5Dcc18f5b320CBc9873c01Ba3df2876690D002C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Submitted by JspIIV; compiled with Lean 4.36.0, axioms checked."
+  },
+  "limitations": "One fixed fork per execution. Honest initial stores are reachable from a common anchor whose block is at or before the anchor state slot. The last store lacks the anchor parent. Observations supply the actual heads and tip blocks and successful batches between snapshots. No delivery or availability guarantee. Only block roots are cached. A reported eviction may be conservative."
+}
