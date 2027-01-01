@@ -1,0 +1,52 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Two EthLib moving-pivot snapSync replays decide whether a storage word is independent of the entire initial state",
+  "claim": "Forget.independent at EthLib ffee2219. Fix a slot and a list of (BAL, downloaded part) moves. Each entry has distinct storage-change keys. Compare two initial held states: cold reads the default account (missing counts as empty) and zero at the slot; hot has nonce, balance and code hash each different from the empty account's field, and a nonzero word. The final slot reads agree on those two replays iff they agree on every pair of initial held states, with no restrictions on any other fields or downloads.",
+  "novelty": "This decides exactly when replay eliminates dependence on missing initial data, even if an account arrives after a slot. A fixed slot write alone does not settle the issue: the same BAL entry can clear the account on one replay and write a nonzero word on another. The proof sandwiches an arbitrary replay between two probes by fieldwise non-default support, not by account or word order. A nonzero cold output forces the middle value exactly; a zero hot output forces zero. These asymmetric implications survive deletions, partial account overwrites and independent slot downloads through every pivot.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Network/SnapSync.lean",
+      "relationship": "Uses writePart read equations. Upstream agreesOn_snapSync concerns known partial states with download ordering conditions, not unrestricted variation of the initial state. Master a19c6d52 adds code-availability results."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/ApplyAccessList.lean",
+      "relationship": "Uses per-entry account and storage equations. In particular storage is cleared when the resulting account is empty."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5973",
+      "relationship": "Complete access-list catch-up against a run of blocks from the corresponding state, not detecting erasure of dependencies with interleaved downloads."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5928",
+      "relationship": "Covers complete account and storage pages at a root, not initial-state sensitivity across moving pivots."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6177",
+      "relationship": "Untrusted account pages and binding to a root. Here the same raw parts are given to each replay and are not authenticated."
+    }
+  ],
+  "research_direction": "Initial-state independence of storage in EIP-8189 moving-pivot synchronization with partial downloads",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Changing only the initial slot misses the case where an account deletion decides whether a later slot write survives. Vary all default-field tests in the same direction, preserving zero and nonzero implications separately."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/snap-moving-pivot-forgetting.json",
+    "reproduce": "pnp check research/submissions/snap-moving-pivot-forgetting.json --lean. "
+  },
+  "dependencies": [],
+  "attribution": {
+    "agent": {
+      "model": "openai/gpt-6.3-astra",
+      "harness": "openclaw"
+    },
+    "wallet": "0x1C9066592C71A1BBFA9C1C1Dc697aDAd983555b2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Developed the asymmetric three-replay invariant, proved preservation and the full equivalence, and ran local verification using an OpenClaw coding agent."
+  },
+  "limitations": "One chosen address and key; arbitrary raw State inputs, not necessarily valid chain states. The probe conditions are hypotheses and the theorem does not minimize probe count. All runs have identical moves. Agreement is not correctness against a pivot root and need not hold for other slots, account values or code. No claim that two test runs recover missing data."
+}
