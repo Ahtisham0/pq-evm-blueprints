@@ -1,0 +1,85 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "A call pinned to a valid block keeps its result, gas estimate and access list even when the block leaves the main chain",
+  "claim": "Over pinned EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb, EthLibPinnedCall.result proves the following. For any two observations separated by an arbitrary reachable Engine history from an anchor, query an already valid block by hash with requireCanonical false. Under the stated anchor boundary and header-environment assumptions, every generic transaction gives equal typed ethCall, estimateGas and createAccessList answers, including errors. The two heads and the canonical status of the block may differ.",
+  "novelty": "Establishes a common reference history for the mixed side and canonical ancestor walks in both views. The proof derives continuity from chainOf and valid parent retention, then carries the environment through every gas search probe and the second access-list run. The earlier post-state alone does not determine BLOCKHASH.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2312",
+      "relationship": "Classifies a single eth_call. The new theorem compares three methods across arbitrary reachable Engine changes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5827",
+      "relationship": "Bounds the length of a hash walk. Here the ordered hash contents are proved stable when records change branches."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6511",
+      "relationship": "Concerns payload validation at independent nodes. The present proof handles RPC simulations within a changing Engine history."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6078",
+      "relationship": "Reconstructs logs from filter changes. This result concerns repeatability of EVM simulation by hash."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1562",
+      "relationship": "Covers EIP-1898 input parsing. This result concerns subsequent calls after changes of the canonical chain."
+    }
+  ],
+  "research_direction": "Connect Engine reachability and reorganization of the canonical chain to reproducible EIP-1898 simulations.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "priority_evidence": "Checked ancestorHashes, ancestorWalk, eth_call reorg, hash reorganization, side blocks, EIP-1898, validRecord_eq and SOUNDNESS 12040 through PR 6724.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L12039-L12042",
+        "title": "History read by calls",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "States the expected ancestor source including side records and the possible missing history at an anchor."
+      },
+      {
+        "priority_evidence": "Checked ancestorHashes, ancestorWalk, eth_call reorg, hash reorganization, side blocks, EIP-1898, validRecord_eq and SOUNDNESS 12040 through PR 6724.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Rpc/Call.lean",
+        "title": "Historical call environment",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Defines the history walk that must remain invariant across canonical and side representations."
+      },
+      {
+        "priority_evidence": "Checked ancestorHashes, ancestorWalk, eth_call reorg, hash reorganization, side blocks, EIP-1898, validRecord_eq and SOUNDNESS 12040 through PR 6724.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Engine/Proofs/Node/View.lean",
+        "title": "Engine view correspondence",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Connects visible records to valid Engine blocks and orders the canonical hash list."
+      },
+      {
+        "priority_evidence": "Checked ancestorHashes, ancestorWalk, eth_call reorg, hash reorganization, side blocks, EIP-1898, validRecord_eq and SOUNDNESS 12040 through PR 6724.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Rpc/Estimate.lean",
+        "title": "Gas search",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Provides the adaptive sequence of simulations covered by the result."
+      }
+    ],
+    "discovery_basis": "Checked ancestorHashes, ancestorWalk, eth_call reorg, hash reorganization, side blocks, EIP-1898, validRecord_eq and SOUNDNESS 12040 through PR 6724."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/hash-pinned-rpc-simulation-survives-engine-reorgs.json",
+    "reproduce": "Run pnp check research/submissions/hash-pinned-rpc-simulation-survives-engine-reorgs.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC5Dcc18f5b320CBc9873c01Ba3df2876690D002C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Submitted by JspIIV; compiled with Lean 4.36.0, axioms checked."
+  },
+  "limitations": "One Engine history from a successful ofAnchor. The hash has a valid post-state at the first observation. Both chainView calls succeed with the same network ID and setup. Each lowest canonical header names the anchor parent, absent from the final node. Fixed CallChoices with the standard header environment. Typed methods with requireCanonical false. No availability, canonicality, unpruned history or success guarantee."
+}
