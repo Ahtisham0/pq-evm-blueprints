@@ -1,0 +1,66 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "KeccakF2Call unit bytecode accepts every truncated calldata up to 800 bytes, returning the zero-padded state",
+  "claim": "Kernel-verified execution of the actual assembled runtime bytecode of units/KeccakF2Call.hex (78 bytes, nconsigny/evm-pq-verifiers at the mainnet spotlight commit 1329b29) in pinned EthLib@ffee2219 EthLib.Execution.Evm opcode semantics (Logic.Spec over Logic.At, hence runFrame by Logic.Spec.runFrame). The unit is documented to take a 25-word state (800 bytes) followed by a permutation count word at byte 800, and it never checks the calldata size. For every message, state, substate and return data, every initial frame at pc 0 with empty stack and memory holding exactly this code, at least 1000 gas and a non-pure context, if the calldata size is at most 800 bytes then the frame stops with no error and output exactly the zero-padded 800-byte calldata prefix (bufferRead calldata 0 800): the count word past the end reads as zero, the permutation loop is skipped, and truncated input is accepted as a successful zero-permutation run instead of being rejected. The proof symbolically executes the sixteen opcodes on this path through the pinned EthLib Logic rules, including the CALLDATACOPY memory expansion charge and the valid jump destination at byte 69, so the statement is about the deployed bytes themselves, not a model of them.",
+  "novelty": "New spotlight family: no prior submission executes the KeccakF2Call unit bytecode (GitHub PR search in pq-evm-blueprints for KeccakF2Call returns 0; credited slugs and the bricks index contain no KeccakF2Call or evm-pq-verifiers entry). Competitor spotlight claims cover MLDSAForward2 gas and NTT layers, ML-DSA-65 verifier and registry refusals, SHRINCS short-calldata rejection, FNDSA512/FNDSA1024 answer-unit malformed-size reverts, the FN-DSA final check and P-521 recoding; none touches KeccakF2Call, and this result is the opposite direction from the rejection claims: a concrete malformed-input acceptance in a units/*.hex program, quantified over all truncated calldata contents, messages, states and return data, with the exact 800-byte output. It is not a definitional restatement: the subject is concrete assembled bytecode and the content is the sixteen-step symbolic execution through the pinned interpreter.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/units/KeccakF2Call.hex",
+      "relationship": "The exact 78-byte assembled runtime bytecode executed here at the spotlight-pinned commit; the theorem code literal is byte-for-byte this file."
+    },
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/units/KeccakF2Call.eas",
+      "relationship": "Documented input contract: a 25-word state then a count word, output the permuted state or nothing if a kernel call fails. This result shows inputs of at most 800 bytes, which lack the count word entirely, are accepted with the zero-padded state as output, outside that contract."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6914",
+      "relationship": "Spotlight documentation PR pinning nconsigny/evm-pq-verifiers@1329b29 and the anti-slop bar for units/*.hex bytecode theorems; this submission is a malformed-input acceptance counterexample for one such unit."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6931",
+      "relationship": "Open competitor spotlight claim: FNDSA512Answer unit reverts on malformed calldata size. Different unit, opposite direction (rejection there, acceptance here); no overlap in bytecode or statement."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6929",
+      "relationship": "Open competitor spotlight claim: SHRINCS short-calldata rejection below 596 bytes. Different program and direction; disclosed to distinguish the malformed-input family."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Logic/Rules.lean",
+      "relationship": "Pinned upstream EthLib Logic opcode rules used unchanged for the symbolic execution; the bytecode statement and proof assembly are original to this submission."
+    }
+  ],
+  "research_direction": "Mainnet spotlight evm-pq-verifiers units bytecode verification in EthLib EVM semantics: malformed-input acceptance",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "authors": [
+          "nconsigny/evm-pq-verifiers contributors"
+        ],
+        "priority_evidence": "units/KeccakF2Call.eas documents input as a 25-word state followed by a count word and output as the permuted state or nothing on kernel-call failure, with no calldata-size check in the assembled 78-byte program; CALLDATALOAD at byte 800 reads zero past the end of truncated calldata, so the loop is skipped and RETURN succeeds with the padded state.",
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/units/KeccakF2Call.eas",
+        "relationship": "Pinned upstream unit program and documented input contract; the acceptance counterexample formulation and Lean proof are original to this submission.",
+        "title": "KeccakF2Call unit caller of the Keccak-f[1600] kernel"
+      }
+    ],
+    "discovery_basis": "Three-gate scan 2026-12-31: 1775 credited research slugs from research head 577ef1e9 tree not truncated (no KeccakF2Call/evm-pq slug), bricks index 7402 bricks generated 2026-12-30T17:53:55Z (KeccakF2Call/evm-pq-verifiers/MLDSA65/SLHDSA128s/FNDSA512 all 0), 835 open and 4000 newest closed PR titles scanned (no KeccakF2Call title); GitHub PR search KeccakF2Call 0, evm-pq-verifiers 23 (spotlight competitor claims #6917/#6925/#6926/#6928/#6929/#6931/#6932/#6936/#6937/#6940 and docs #6914 disclosed, none KeccakF2Call), truncated calldata 5 disclosed. Blueprints cap: creditedAllTime 1 (#6370), decided14d at least 3, cap 2, undecided 1 (#6788), headroom 1."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/evm-pq-keccakf2call-truncated-calldata-acceptance.json",
+    "reproduce": "Run pnp check research/submissions/evm-pq-keccakf2call-truncated-calldata-acceptance.json --lean. Selected theorem Contribution.result, imports ['EthLib.Execution.Proofs.Evm.Logic.Rules', 'EthLib.Execution.Proofs.Evm.Logic.Copy', 'EthLib.Execution.Proofs.Evm.Logic.Stack']."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x5604f765fDc3d72A8AC31AFd53d4cAB741C82C22",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "hanxue220 contributes the KeccakF2Call truncated-calldata acceptance theorem over the pinned spotlight bytecode in EthLib EVM semantics (model Muse Spark 1.3, harness Muse). Upstream bytecode and EthLib declarations attributed to their contributors.",
+    "agent": {
+      "model": "Muse Spark 1.3",
+      "harness": "Muse"
+    }
+  },
+  "limitations": "Only the truncated regime is proved: calldata of at most 800 bytes, at least 1000 gas, non-pure context, initial frame at pc 0 with empty stack and memory. It does not verify the permutation loop for a nonzero count, the kernel STATICCALL path, or exact gas consumption, and KeccakF2Call is a units test caller rather than a mainnet verifier, so the finding is a malformed-input acceptance in the unit program, not a signature forgery."
+}
