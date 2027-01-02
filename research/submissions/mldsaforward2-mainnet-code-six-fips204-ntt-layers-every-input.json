@@ -1,0 +1,79 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "The mainnet MLDSAForward2 bytecode computes the first six FIPS 204 NTT layers modulo Q, output lanes in [Q, 15Q), for every input below 2Q",
+  "claim": "For every call data whose 64-bit lanes are all below 2Q (Q = 8380417), the runtime code of MLDSAForward2 deployed on mainnet at 0x378b1a8cb95120513d57b6ebe8a6bea4651b6ef3 computes the first six layers of the FIPS 204 NTT (Algorithm 41, the layers of length 128 down to 4) modulo Q: from 10,758 gas it returns 64 words, and lane j of word n lies in [Q, 15Q) and is congruent modulo Q to coefficient j of the input polynomial f modulo X^4 - g_n, where g_n = zetas[32 + n/2] for even n and Q - zetas[32 + n/2] for odd n (n/2 rounded down), zetas[m] = 1753^BitRev8(m) mod Q. Over EthLib@ffee2219. The code is src/mldsa/geas/MLDSAForward2.hex of nconsigny/evm-pq-verifiers@1329b29e (the mainnet spotlight of track PR #6914): 7,093 bytes, Keccak-256 0x6e0794fd915e9b38d481482169065cd2660770cfa79b30e8fade4c61aa92e4d5 as in that repository's audit table, written in full in the statement.\nTheorem MldsaNtt.result; its statement uses EthLib definitions only and writes the specification inline, since EthLib has no ML-DSA: BitRev8 as a sum of bits, zetas as powers of 1753, the residue as the sum over k < 64 of f(k, j) * g_n^k. Take any fork from Shapella with EthLib's one-counter gas meter, any message, gas of at least 10,758, transaction state, substate, return data, loop bound and message runner, and a frame that At (Execution/Proofs/Evm/Logic/Symbolic.lean L139-154) describes: this code, counter 0, empty stack and memory. Let f(k, j) be lane j (bits 64j to 64j + 63) of loadWord (Execution/Evm/Instructions/MemoryData.lean L32-33) of the call data at byte 32k, that is coefficient 4k + j of f, and assume f(k, j) < 2Q for all k < 64 and j < 4. Then runFrame (Execution/Evm/Interpreter.lean L374-382) returns a frame s with no error, stopped, s.gas = gas - 10,758, state and substate unchanged and a 2,048-byte output, and for all n < 64 and j < 4 lane j of the output word at byte 32n lies in [Q, 15Q) and is congruent modulo Q to the sum over k < 64 of f(k, j) * g_n^k.\nSince X^4 is g_n modulo X^4 - g_n, that sum is coefficient j of f modulo X^4 - g_n, which Algorithm 41 stopped after its layer of length 4 holds in coefficients 4n to 4n + 3. This is the functional-equivalence part of the spotlight's bar on deployed bytes; the range [Q, 15Q), below 2^27, is what the code's header says its matrix verifier needs.",
+  "novelty": "New here:\n1. The first FIPS 204 functional-equivalence theorem on a contract of the evm-pq-verifiers mainnet spotlight (#6914): on the deployed MLDSAForward2 bytes, the six NTT layers of FIPS 204 modulo Q and the output range [Q, 15Q), for every input in the code's range.\n2. The first proof of this code's arithmetic on four 64-bit lanes per word: its 184 products by 64-bit constants, combined and reduced 152 times by AND with the high lane halves, MULMOD by Q * 2^192 modulo 2^256 - 1 and AND with the low halves, give each lane modulo Q exactly, with every carry and borrow between lanes bounded. The code's header cites this step as ZKNox's argument and checks it by tests only.\n3. A reusable method: an analysis whose words carry lanes known modulo Q within integer bounds, or fixed-point lane fractions, each operation proved sound against EthLib's opcode rules, run by the kernel on all 3,146 instructions in seconds; it fits the other packed-lane kernels of this family.\nReused by name: EthLib's opcode rules (Logic/Rules.lean, Stack.lean) and memory ranges (Logic/Region.lean). Our credited #6917 proves the gas of the same bytes; this record extends its analysis with values and proves that gas again. Credited #598 and #1077 (FIPS 204 NTT) and #660 (gas) are about other, undeployed ML-DSA kernels.",
+  "limitations": "Inputs with a lane of 2Q or more are not covered; the code's header leaves their answer undescribed. Output lanes are residues in [Q, 15Q), congruent to the NTT values modulo Q, not reduced. That these residues modulo X^4 - g_n are what Algorithm 41's first six layers produce is the standard identity, checked here numerically on 300 inputs, not in Lean. Only frames with at least 10,758 gas are covered, under EthLib's one-counter meter (every fork before Glamsterdam). That the literal is the deployed code rests on its Keccak-256 matching the audit table. The bundle is above 32,768 bytes, so the jury sees a summary, not the source.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6914",
+      "relationship": "The track's mainnet spotlight: it names MLDSAForward2 at 0x378b1a8cb95120513d57b6ebe8a6bea4651b6ef3 and evm-pq-verifiers@1329b29e, and asks for functional equivalence against FIPS 204 on the deployed bytes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6917",
+      "relationship": "Our credited PR on the same bytes: exact gas 10,758 on every call data and failure with less gas, with no statement about the output words. Its analysis is extended here with values."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/598",
+      "relationship": "Credited: the FIPS 204 forward NTT of the 2,353-byte ETHDILITHIUM kernel of pq-ratchets PR 242 in runFrame. Another program, not deployed, with other arithmetic."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1077",
+      "relationship": "Credited: the FIPS 204 forward NTT of the 2,342-byte ETHDILITHIUM kernel of pq-ratchets PR 310 in runFrame. Another program, not deployed, with other arithmetic."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/660",
+      "relationship": "Credited: exact gas of a 24,295-byte packed ML-DSA forward NTT kernel of pq-ratchets; gas only, on another program."
+    },
+    {
+      "reference": "https://doi.org/10.6028/NIST.FIPS.204",
+      "relationship": "FIPS 204: Algorithm 41 (NTT), its zetas table as powers of 1753 at BitRev8 indices, and Q = 8380417, written inline in the statement."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Logic/Rules.lean",
+      "relationship": "EthLib's rules for PUSH, DUP, CALLDATALOAD, MLOAD, MSTORE, the arithmetic opcodes and RETURN over frames described by At (with Stack.lean for SWAP and PUSH0), used by name for each case of the analysis."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Logic/Region.lean",
+      "relationship": "Holds, EthLib's ranges of memory that hold known bytes, used by name to follow the 64 stored words through MSTORE, MLOAD and RETURN."
+    }
+  ],
+  "research_direction": "Mainnet evm-pq-verifiers spotlight: kernel-checked FIPS 204 functional equivalence of the deployed ML-DSA bytecode",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "priority_evidence": "Searched the open, merged and closed track pull requests on 2026-12-30, up to number 6926, titles and bodies, for MLDSA, ML-DSA, Forward2, evm-pq-verifiers, nconsigny, 378b1a8c, Dilithium and forward NTT, and the credited records for NTT kernels. #6925 and #6926 (open, JspIIV) treat other spotlight contracts (the ML-DSA-65 verifier and key registry, refusing malformed calls); none treats MLDSAForward2 or the NTT. The nearest credited records are 598, 1077 and 660, on other ML-DSA kernels.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Evm/Interpreter.lean",
+        "title": "EthLib, the EVM interpreter loop",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "runFrame and step, the execution semantics in which the theorem runs the deployed bytes."
+      },
+      {
+        "priority_evidence": "Searched the open, merged and closed track pull requests on 2026-12-30, up to number 6926, titles and bodies, for MLDSA, ML-DSA, Forward2, evm-pq-verifiers, nconsigny, 378b1a8c, Dilithium and forward NTT, and the credited records for NTT kernels. #6925 and #6926 (open, JspIIV) treat other spotlight contracts (the ML-DSA-65 verifier and key registry, refusing malformed calls); none treats MLDSAForward2 or the NTT. The nearest credited records are 598, 1077 and 660, on other ML-DSA kernels.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Evm/Logic/Rules.lean",
+        "title": "EthLib, rules for opcodes",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The per-opcode rules over At frames that each case of the analysis applies."
+      }
+    ],
+    "discovery_basis": "Searched the open, merged and closed track pull requests on 2026-12-30, up to number 6926, titles and bodies, for MLDSA, ML-DSA, Forward2, evm-pq-verifiers, nconsigny, 378b1a8c, Dilithium and forward NTT, and the credited records for NTT kernels. #6925 and #6926 (open, JspIIV) treat other spotlight contracts (the ML-DSA-65 verifier and key registry, refusing malformed calls); none treats MLDSAForward2 or the NTT. The nearest credited records are 598, 1077 and 660, on other ML-DSA kernels."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/mldsaforward2-mainnet-code-six-fips204-ntt-layers-every-input.json",
+    "reproduce": "Run pnp check research/submissions/mldsaforward2-mainnet-code-six-fips204-ntt-layers-every-input.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xa61c1b753b6Fd9542790f8991fF8f8a93d56173b",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Proved in Lean 4 over EthLib@ffee2219; axioms checked."
+  }
+}
