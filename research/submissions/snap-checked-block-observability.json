@@ -1,0 +1,80 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Which snap/2 fetch histories remain interchangeable after a checked block?",
+  "research_direction": "Execution layer: compare reorganization fetch plans while more block access lists arrive.",
+  "claim": "Fix one old branch and two decoded histories. Assume that the fork and gas limit allow one access-list item. The two ordered entriesToFetch outputs agree after appending any common block access list passing BlockAccessList.check iff needsFetch agrees on a finite set of fields named by the old branch. The comparison includes nonce, balance, code and every changed storage slot.",
+  "novelty": "The current account list hides which fields remain outstanding. To separate a particular field, construct a one-account access list writing the other two fields and prove the list passes the standalone checker. An empty list tests the slot component. Recovering the individual fields is what allows the ordered filters to be compared under subsequent writes.",
+  "limitations": "The old branch stays fixed. The quantifier ranges over every possible passing single list, so equal output for one particular list does not suffice. BlockAccessList.check establishes structural validity only. This result covers decoded fetch plans and does not establish chain reachability, state reconstruction or a performance gain. The result for arbitrary common suffixes is a separate application.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6805",
+      "relationship": "Uses a particular fetch plan for state repair. This result instead determines when two histories cannot be distinguished by the next standalone checked list."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6846",
+      "relationship": "Characterizes a download's agreement with a moving pivot. Here the observation is the pair of ordered fetch lists after a common checked append."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5973",
+      "relationship": "Studies catch-up state reconstruction using access lists. The present result concerns interchangeability of decoded histories for planning subsequent fetches."
+    }
+  ],
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Blocks/ApplyAccessList.lean",
+        "title": "Decoded reorganization planner",
+        "relationship": "The actual outputs are ordered lists. The test uses the original find-first write semantics.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Public EthLib revision ffee2219818fbdc0d74e95989ac0fa97f3c796eb, pinned by the track policy."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Blocks/AccessListRepair.lean",
+        "title": "Per-plan membership and uniqueness",
+        "relationship": "Identifies current membership by a disjunction for accounts and by a single field for slots. It does not extract the hidden field mask by varying checked blocks.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Public EthLib revision ffee2219818fbdc0d74e95989ac0fa97f3c796eb, pinned by the track policy."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Blocks/BlockAccessList.lean",
+        "title": "Access list and its standalone checker",
+        "relationship": "The separating blocks satisfy the original ordering and size checks.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Public EthLib revision ffee2219818fbdc0d74e95989ac0fa97f3c796eb, pinned by the track policy."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Exports/SnapCatchUp.lean",
+        "title": "entriesToFetchOf",
+        "relationship": "After decoding both branches, this export returns the pair of lists studied here.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Public EthLib revision ffee2219818fbdc0d74e95989ac0fa97f3c796eb, pinned by the track policy."
+      }
+    ],
+    "discovery_basis": "Compared the pinned implementation and proofs with public PRs. The claim concerns a new formal result in this library, not global priority."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/snap-checked-block-observability.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/snap-checked-block-observability.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x51106dc53F1BDcCAc07aFcC62dc6092dcc096Be0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "hermes"
+    },
+    "contributions": "Hermes Agent produced the original theorem, proof and applications. Codex reviewed the evidence, checked the proof in the pinned image, tested separate applications and edited the description. The submitted proof source is unchanged."
+  }
+}
