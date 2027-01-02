@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Joined gossip contributions pass the next slot's BLS sync check even when the committee changes",
+  "claim": "Assume PairingLaws and that the scalar modulus times the G2 generator is zero. On valid G2 points assume the subgroup check accepts exactly generator multiples. Assume successful BLS hashes of signing roots give valid points in that subgroup. A BLS run goes from genesis to a gossip head, then to the pre-block state on the same fork (Altair to before PQ). Gossip accepts each contribution at that head for slot s and the block parent root. The block at s + 1 carries their successful join. Both s + 1 and s plus the history length fit in 64 bits. If processing succeeds through operations, the optimized key lookup succeeds, history returns the parent root, the domain and signing root compute and the BLS sync signature check passes even across committee rotation.",
+  "novelty": "I derive the block check from gossip. Permuting seats before reading keys preserves repeated keys. A nonidentity signature sum forces a nonzero key sum, so the optimized singleton validates even when an intermediate sum is the identity. I adapt the G1 and aggregation proofs locally under explicit PairingLaws, G2 generator order, subgroup criterion and signing-root hash landing hypotheses.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/SyncAggregateKeys.lean#L39-L170",
+      "relationship": "Assumes lookup succeeds and transfers verification in reverse."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/HonestProposer.lean#L643-L673",
+      "relationship": "Gives the joined bits, not verification."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/SyncAggregate.lean#L134-L159",
+      "relationship": "Extracts the check after sync processing."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/OnChainAggregate.lean#L675-L705",
+      "relationship": "Joins attestations, not sync contributions."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Cryptography/Proofs/Bls/CofactorSubgroupLanding.lean#L89-L100",
+      "relationship": "Proves hash landing, distinct from the signature subgroup check."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/6668a0cddacb6a6cf622400728d6027a4a882957/research/submissions/ethlib-a-sync-vote-one-honest-node-accepts-none-rejects.json",
+      "relationship": "Covers forwarding a vote, not the block check."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/6668a0cddacb6a6cf622400728d6027a4a882957/research/submissions/sync-duty-period-branch-stability.json",
+      "relationship": "Tracks duties through rotation."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/6668a0cddacb6a6cf622400728d6027a4a882957/research/submissions/pq-onchain-aggregate-gossip-to-block.json",
+      "relationship": "Joins PQ attestations, not BLS sync signatures."
+    }
+  ],
+  "research_direction": "Sync committee gossip and block verification",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Compared the cited gossip, join and lookup rules. I found no forward proof linking them to block verification."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-gossip-contributions-pass-the-next-block-sync-check.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-gossip-contributions-pass-the-next-block-sync-check.json --lean with the pinned verifier image."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xd5994dab72861d3258b98449a9444f35d5aefebe",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Developed the statement, Lean proof and submission with AI assistance."
+  },
+  "limitations": "EthLib proves PairingLaws, G2 generator order, the subgroup criterion and signing-root hash landing upstream. All four are explicit hypotheses for the 8 GiB nanoda limit. No fork upgrade after the head. Cancellation clears all bits. The signature check does not imply reward settlement or full block acceptance."
+}
