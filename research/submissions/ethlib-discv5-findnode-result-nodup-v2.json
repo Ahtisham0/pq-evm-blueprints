@@ -1,0 +1,58 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib discv5 FINDNODE result set is duplicate-free: findnodeResult Nodup exact frontier (EthLib@ffee2219)",
+  "claim": "Over pinned EthLib@ffee2219818fbdc0d74e95989ac0fa97f3c796eb, the discv5 FINDNODE answer builder EthLib.Networking.Discv5.findnodeResult never returns a duplicate record: for every own record, node table and requested distance list, (findnodeResult ownRecord table distances).Nodup, under exactly the placement and record-validity hypotheses the pinned requester check nodesMatch_findnodeResult already assumes (every bucket entry sits in the bucket of its logarithmic distance, and the record of every verified entry is a v4 record verifying to that entry's node ID, with the own record verifying to the table's own ID), plus distinct node IDs inside each k-bucket, the invariant Bucket.insert maintains. The proof covers the whole answer: the own record at distance 0 cannot reappear from a bucket, verified records from two different requested distances cannot coincide because a verifying record determines its node ID and hence its bucket, records inside one bucket are distinct by the distinct IDs, repeated requested distances are deduplicated by the builder, and the 16-record limit only cuts the duplicate-free list. So the FINDNODE result is a genuine set: no slot of the recommended 16-record limit and no NODES message space downstream in splitNodes is ever spent on a second copy of a record already in the answer.",
+  "novelty": "Duplicate check refreshed 2027-01-01. Live bricks (ethpq.org/bricks.json generated 2026-12-31T23:07Z, 7710 bricks) contain 0 bricks mentioning findnodeResult; GitHub PR search over MuncleUscles/pq-evm-blueprints (all states, 2027-01-01) returns only our own closed #6760 for findnodeResult, splitNodes and the original slug. This is the repair resubmission of #6760, which ended proof-invalid before merit review solely because the Fin-indexed bucket access in the theorem statement elaborated to a candidate-defined _proof_1 constant forbidden by no_self_defs_in_statement; the statement now uses Vector.get, which carries no proof argument, with identical hypotheses and conclusion. Nearest prior: #6756 (table insert/evict frame, rejected 2026-12-30) and #6759 (verified-flag merge frontier) classify table maintenance, not the FINDNODE answer list; upstream EthLib proofs give only soundness for findnodeResult (mem_findnodeResult, length at most 16, own record first, nodesMatch), never duplicate-freedom. No credited result states this frontier, and it does not follow in one step from the upstream soundness results: it needs cross-distance disjointness through record identity and bucket placement, own-record exclusion, and deduplication of repeated requested distances.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints#6760 EthLib discv5 FINDNODE result Nodup (closed, proof-invalid)",
+      "relationship": "Our own first submission of this result; invalid before merit because Fin-indexed bucket access in the statement generated a candidate _proof_1 constant. This resubmission states the identical result via Vector.get."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints#6756 EthLib discv5 table maintenance frame (rejected)",
+      "relationship": "Classifies which bucket table insert/evict modify; does not state anything about the FINDNODE answer list findnodeResult or duplicate records in it."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints#6759 EthLib discv5 k-bucket verified-flag exact frontier",
+      "relationship": "Classifies how insert merges and evict resets the verified flag inside a bucket; does not state duplicate-freedom of the records findnodeResult returns across distances."
+    },
+    {
+      "reference": "ethereum/EthLib@ffee2219 EthLib/Networking/Proofs/Discv5/Exchange.lean (pinned upstream proofs)",
+      "relationship": "Upstream proves mem_findnodeResult (soundness), the 16-record length bound, own record first and nodesMatch acceptance; no upstream theorem states the result list is Nodup."
+    }
+  ],
+  "research_direction": "EthLib networking: discv5 FINDNODE answer construction over the k-bucket node table at the pinned EthLib revision, exact structural frontier of the result set.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Networking/Discv5/Exchange.lean",
+        "title": "EthLib Networking.Discv5.Exchange (pinned ffee2219)",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Defines findnodeResult, recordNodeId and nodesMatch classified here; imported unchanged. FINDNODE result-set and verified-relay rules are the discv5 wire and theory sections the module cites; record identity is EIP-778.",
+        "priority_evidence": "Pinned EthLib revision ffee2219 is the current blueprints policy pin (policy 88119c10, rotated 2026-12-29); findnodeResult and the k-bucket table entered EthLib in the 562 commits since the previous pin e01e5968, so no earlier credited result states this frontier."
+      }
+    ],
+    "discovery_basis": "Competition re-verified 2027-01-01 via live bricks.json (7710 bricks, generated 2026-12-31T23:07Z; 0 hits for findnodeResult) plus GitHub PR search over pq-evm-blueprints (all states) returning only our closed invalid #6760 for findnodeResult/splitNodes/original slug."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-discv5-findnode-result-nodup-v2.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/ethlib-discv5-findnode-result-nodup-v2.json --lean, or comment Open-Mathematics-Check on the PR for the hosted preflight. Locally compiled with Lean 4.36.0 --trust=0 in assembled form (import Init, the artifact imports, a generated namespace, then the source) against EthLib at ffee2219818fbdc0d74e95989ac0fa97f3c796eb; axioms of findnodeResult_nodup are only propext, Classical.choice, Quot.sound; a constants audit of the theorem statement shows no candidate-defined declaration (the bucket access is Vector.get, carrying no proof argument)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x06db93BD4f9aBc4cEDfC0C67A037B70Bc0A0768D",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    },
+    "contributions": "Agent (Muse Spark via Muse) repaired the proof-invalid #6760: traced the forbidden candidate _proof_1 in the statement to Fin-indexed Vector access, restated the bucket hypotheses with Vector.get (identical meaning, no proof argument in the statement), re-verified assembled compilation, axioms and statement constants, refreshed duplicate checks and cap headroom, and resubmitted."
+  },
+  "limitations": "This proves duplicate-freedom of the record list findnodeResult builds under the stated placement, record-validity and per-bucket distinct-ID hypotheses only: it does not prove completeness (that every verified node at a requested distance is included before the 16-record cut), liveness of the verified flag, packet-size limits of the NODES messages, or that a table built by arbitrary means satisfies the hypotheses."
+}
