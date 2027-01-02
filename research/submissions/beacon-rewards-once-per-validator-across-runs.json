@@ -1,0 +1,71 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Each validator contributes to slashing rewards only once along a chain, even when evidence overlaps",
+  "claim": "Over pinned EthLib ffee2219818fbdc0d74e95989ac0fa97f3c796eb, EthLibRewardWitness.result proves the following. For every successful processBlock with a successful blockRewards read using the same inputs, the two slashing components are sums of whistleblower rewards of two lists read from one state before operations. Their joint list has distinct validator indices and covers precisely the indices newly marked by the two slashing folds. No state of a preceding Run marks a contributor and every state reached by a subsequent Run marks it. Thus the same index cannot contribute again to another such answer on the chain. The reward of a validator is written out as its effective balance divided by the whistleblower reward quotient of the fork.",
+  "novelty": "Aligns the frozen registry used by the API for each attester slashing with the evolving registry used by the transition. The proof tracks untouched indices, joins the two reward folds, proves equality with the actual operational folds and transports the marks across both sides of the block.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4031",
+      "relationship": "Proves replay restrictions on evidence after a block. Here both API amounts are reconstructed including overlap within a single block."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5253",
+      "relationship": "Accounts for effective stake added to a sliding vector. Here the observations are the two API components with per-validator rounding."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6104",
+      "relationship": "Relates proposer balance changes to rewards and sync seats. The present proof accounts for the contributors to the two slashing amounts."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6327",
+      "relationship": "Bounds aggregate supply over a run. This proof gives a distinct record for each contributor to a successful API answer."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6210",
+      "relationship": "Discusses differences in export checks. This theorem fixes identical checks for the block and its API computation."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4516",
+      "relationship": "Studies failures of reward computations at reachable stores. This result explains the content of successful answers."
+    }
+  ],
+  "research_direction": "Connect both Beacon API reward fields to a common set of validator records and permanent chain history.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "priority_evidence": "Checked 11699, blockRewards_slashings, attester slashings, overlapping evidence, whistleblower rewards, run ledgers, slashing rewards across chains and the local prior work through PR 6706.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L13469-L13471",
+        "title": "Slashing reward tests",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The pinned tests check repeated names and once-only accounting. This generalizes that requirement to every successful answer and both directions of a run."
+      },
+      {
+        "priority_evidence": "Checked 11699, blockRewards_slashings, attester slashings, overlapping evidence, whistleblower rewards, run ledgers, slashing rewards across chains and the local prior work through PR 6706.",
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/BeaconApi/Rewards.lean",
+        "title": "Block reward folds",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Gives two completed folds. The joint witness and the history statements are derived here."
+      }
+    ],
+    "discovery_basis": "Checked 11699, blockRewards_slashings, attester slashings, overlapping evidence, whistleblower rewards, run ledgers, slashing rewards across chains and the local prior work through PR 6706."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/beacon-rewards-once-per-validator-across-runs.json",
+    "reproduce": "Run pnp check research/submissions/beacon-rewards-once-per-validator-across-runs.json --lean at the declared track pin."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xC5Dcc18f5b320CBc9873c01Ba3df2876690D002C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Submitted by JspIIV; compiled with Lean 4.36.0, axioms checked."
+  },
+  "limitations": "Both the block and the reward computation must succeed with identical inputs and checks. No claim of API availability or equality with the separate acceptAll export. The claim concerns reported slashing components, not net changes to a proposer balance. Different branches are outside this single-chain guarantee."
+}
