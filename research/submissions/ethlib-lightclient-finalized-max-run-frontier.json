@@ -1,0 +1,58 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact EthLib light-client finalized-max run frontier: finality is the run maximum, optimistic slot monotone",
+  "claim": "For the pinned EthLib light-client store transition (applyLightClientUpdate, the step processLightClientUpdate and the forced update apply after validation): over any run of updates applied in order to a store whose finalized slot does not exceed its optimistic slot, (1) the finalized slot after the run is exactly the maximum of the initial finalized slot and the finalized slots of all updates in the run, so finality never rolls back and no update is skipped or counted twice; (2) the optimistic slot never decreases over the run; and (3) the finalized slot still does not exceed the optimistic slot after the run, so the store invariant is preserved by every run.",
+  "novelty": "First run-level invariant for the pinned EthLib light-client store: over an arbitrary list of applied updates the finalized slot is exactly the fold maximum of the initial and per-update finalized slots, the optimistic slot is monotone, and the finalized-before-optimistic store invariant is preserved. Prior work classifies single store-advance steps, period-wrap rotation and committee rotation following; none states the exact maximum over a run or the joint monotonicity and invariant preservation, and the theorem name has no hits.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1014",
+      "relationship": "Merged: applyLightClientUpdate period wrap rotation at store period 2^64-1. Single-step rotation defect; not the run-level finalized maximum or optimistic monotonicity."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6066",
+      "relationship": "Merged: a light client follows consecutive sync committee rotations from a validated beacon run. Committee rotation following; not the exact finalized-slot maximum over applied updates."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2137",
+      "relationship": "Closed unmerged: exact classification of the EthLib light-client store advance transition. Single-step classification; disclosed as nearest prior work, this bundle is the iterated run invariant."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6294",
+      "relationship": "Closed unmerged: a multi-period finalized jump without rotating committees. One jump; not the exact maximum over a run or invariant preservation."
+    }
+  ],
+  "research_direction": "EthLib Consensus light-client store transition: finalized and optimistic header monotonicity over update runs",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/LightClient/Sync.lean",
+        "title": "EthLib Consensus LightClient.Sync: applyLightClientUpdate, processLightClientUpdate",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Defines the light-client store update step; the theorem statement uses these pinned declarations directly (imports [EthLib.Consensus.LightClient.Sync]).",
+        "priority_evidence": "Pinned EthLib commit ffee2219818fbdc0d74e95989ac0fa97f3c796eb for this track; theorem name has no GitHub PR hits in pq-evm-blueprints, and the import was compiled locally from the pinned text."
+      }
+    ],
+    "discovery_basis": "Three-gate collision search on 2026-12-29: theorem name 0 credited slugs, 0 brick substring hits and 0 GitHub PR hits; applyLightClientUpdate foldlM 0 hits; nearest work is the merged period-wrap rotation (#1014), the merged committee-rotation following (#6066), the closed store-advance classification (#2137) and the closed multi-period jump (#6294), all disclosed in prior_art."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-lightclient-finalized-max-run-frontier.json",
+    "reproduce": "pnp check research/submissions/ethlib-lightclient-finalized-max-run-frontier.json; source compiles under Lean 4.36.0 lean --trust=0 exit 0 importing EthLib.Consensus.LightClient.Sync compiled from the pinned text at ffee2219, axioms propext, Classical.choice and Quot.sound only, no sorry/native_decide/bv_decide."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xDD7EA725C85a24f3fBcBA9DCf2E7e339d65CDeA2",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Selected the light-client finalized-max run family after three-gate collision search, formulated its exact maximum and monotonicity frontier, and wrote the Lean proof by induction over the update run with a case analysis of the pinned store step."
+  },
+  "limitations": "Applied updates only: validation of an update against the store (processLightClientUpdate checks) is upstream of the step studied here, and committee rotation across periods is disclosed prior work. Local compile uses the pinned EthLib import closure of LightClient.Sync at ffee2219; hosted Lean at the pin is the production check."
+}
