@@ -1,0 +1,93 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Check an attester head event once for every vote with the same target",
+  "claim": "Fork choice recovers either attester root of a head event. A vote may arrive later. When validateOnAttestation succeeds for that epoch, find the preceding epoch's checkpoint from the vote target. Compare the field with the checkpoint's parent root if its block occupies the boundary, otherwise with the checkpoint. Equality is necessary and sufficient for the voted branch to yield that field. One comparison covers even new voted blocks with this target in any store retaining the blocks.",
+  "novelty": "Derives the missing branch condition of EthLib #7655. The lookup succeeds even if a boundary was skipped or the target was absent at event time. Reuses one comparison across branches sharing the target.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2025",
+      "relationship": "Classifies event production, without testing votes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2959",
+      "relationship": "Classifies shuffling checks on import."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3080",
+      "relationship": "Characterizes the ancestor walk itself."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6718",
+      "relationship": "Treats PTC duties, not attester targets."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/7478",
+      "relationship": "Links PTC answers and head events."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/7655",
+      "relationship": "Consumes the attester branch condition proved here."
+    }
+  ],
+  "research_direction": "Link Beacon API events to attester duties across changes of head.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/BeaconApi/ChainEvents.lean#L199-L266",
+        "title": "Head events",
+        "relationship": "Supplies the two fields and the emitted event.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib ffee2219."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/ForkChoice/Handlers.lean#L470-L523",
+        "title": "Attestation and shuffling checks",
+        "relationship": "Defines the reads being related.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib ffee2219."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/ForkChoice/BlockStates.lean",
+        "title": "History and ancestry",
+        "relationship": "Relates state history to the ancestor walk.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib ffee2219."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/pull/7655",
+        "title": "Cached attester duties",
+        "relationship": "Needs a branch root as input. Its open question motivated this proof.",
+        "authors": [
+          "saeta-eth"
+        ],
+        "priority_evidence": "Ethereum EthLib pull request 7655, on master at 446b51d0."
+      }
+    ],
+    "discovery_basis": "Compared the Beacon API attester rule, EthLib cached duties and Blueprints work on events, checkpoints and shuffling."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-head-attester-target.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-head-attester-target.json --lean in the pinned Blueprints environment. Inspect EthLib.Consensus.BeaconApi.chainEvents_attester_target and its helper proofs in the artifact."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "Codex derived and checked the proof for evgk and tested both EthLib revisions."
+  },
+  "limitations": "One protocol fork. Reachable event and voting stores with the same ordered anchor before the preceding epoch, nonzero state roots at the event and one epoch of lookahead. Reuse requires retaining the voting store's blocks. No genesis fallback or full vote acceptance. A mismatch need not change a committee."
+}
