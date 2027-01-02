@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Mainnet spotlight: Keccak4y 4-way SIMD bytecode equals n-fold FIPS 202 Keccak-f[1600] with exact 504 + 46,860*n gas threshold and 352-byte guard preservation",
+  "claim": "Over pinned EthLib@ffee2219818fbdc0d74e95989ac0fa97f3c796eb, Keccak4y.result verifies the exact 4,331-byte runtime bytecode of units/Keccak4y.hex (bytecode SHA-256 8574a9d35e5718353167bde9513a6932b6acce41b31c57990dc6b9f4e107ed6c; file SHA-256 bffcd06fb0066e53ee08c63f148658ce49901b9fc275447f023925919684deae) in nconsigny/evm-pq-verifiers@1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff, which wraps the 4-way SIMD parallel Keccak-f[1600] subroutine %KeccakRoutine live on mainnet inside MLDSA65Register (0xaa22a11b469ff751f126988b4376a7c43901c5c4). For every fork >= Shapella, arbitrary TransactionState, Substate, returnData, MessageRunner, four arbitrary 25-lane FIPS 202 states A0, A1, A2, A3 packed lane-by-lane into 25 256-bit words at calldata[0..800), and iteration count n = (loadWord message.calldata 800 32).toNat with 1 <= n, executing EthLib.Execution.Evm.runFrame from pc 0 with empty stack and empty memory satisfies a sharp gas dichotomy at cost = 504 + 46860 * n: (1) Sufficiency (cost <= gas): runFrame halts cleanly with Except.ok s, s.running = false, s.error = none, exact remaining gas s.gas = gas - cost, unchanged s.state and s.substate, 1,792-byte return output (s.output.size = 1792), every output word i < 25 at loadWord s.output (64 + 32 * i) 32 equal to the exact 4-way 64-bit lane packing of (Nat.repeat keccakF n A0, Nat.repeat keccakF n A1, Nat.repeat keccakF n A2, Nat.repeat keccakF n A3) (proving full cross-lane non-interference across 64-bit boundaries and independence from initial scratchpad bytes), and byte-for-byte preservation of all 352 untouched bytes: low 64-byte guard s.output[0..64) = calldata[832..896), middle 64-byte guard s.output[864..928) = calldata[1696..1760), and untouched KECCAK_B plane-4 + high 64-byte guard s.output[1568..1792) = calldata[2400..2624); (2) Sharp Necessity (gas < cost): every s with runFrame ... = Except.ok s halts with s.error != none.",
+  "novelty": "First kernel-verified functional equivalence, cross-lane non-interference, and sharp gas dichotomy proof for the 4,331-byte mainnet 4-way SIMD Keccak-f[1600] EVM permutation unit (units/Keccak4y.hex / %KeccakRoutine in MLDSA65Register). Unlike Keccak1yCompact (1-way Keccak with rotating frame and unaligned 64-bit lane writes), Keccak4y executes 4 independent Keccak-f[1600] permutations simultaneously inside 256-bit EVM words using lane-complementing on lanes {0, 9, 13, 18, 24}, masked SHL/SHR intra-lane 64-bit rotations (preventing carry bleed across 64-bit lane boundaries), ping-pong word-aligned scratch buffers (KECCAK_A at 0x240 and KECCAK_B at 0x5a0) with plane 4 held live on the EVM stack across all 24 rounds, and a 12-iteration 2-round unrolled loop driven by 24 pre-pushed 4-way replicated round constants. We verify the exact bytecode bytes directly in EthLib.Execution.Evm via a reflective 4-way symbolic EVM executor (symRun_sound) over 14 straight-line slices, prove bit-level algebraic equivalence of all 5 lane-complemented chi planes and theta to FIPS 202 oneRound, prove 352-byte guard preservation across all 45 MSTORE slots, compose all 12 double-round iterations with an opaque step parameter and the n-fold outer loop, and derive sharp out-of-gas necessity via SpecG.halted.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6914",
+      "relationship": "Establishes the nconsigny/evm-pq-verifiers@1329b29 mainnet verification spotlight and unit bytecode targets. This contribution proves full functional equivalence to 4-way parallel FIPS 202 Keccak-f[1600], exact gas dichotomy, and 352-byte guard preservation for units/Keccak4y.hex."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6951",
+      "relationship": "Verifies the 1-way deferred-iota permutation unit units/Keccak1yCompact.hex (4,563 bytes, live in MLDSA65). This contribution verifies the distinct 4-way SIMD lane-complemented parallel permutation unit units/Keccak4y.hex (4,331 bytes, live in MLDSA65Register) with 4 simultaneous independent Keccak-f[1600] states, masked intra-word 64-bit rotations, ping-pong word-aligned buffers, and 352-byte guard preservation."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/7042",
+      "relationship": "Verifies MLDSA65Register RejNTTPoly block reading against FIPS 204 Algorithm 30. This contribution verifies the underlying 4-way SIMD Keccak-f[1600] permutation subroutine (%KeccakRoutine) used by MLDSA65Register to generate the 4 parallel SHAKE128/SHAKE256 streams."
+    },
+    {
+      "reference": "NIST FIPS 202 (SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions, Section 3.3 Keccak-p[1600, 24]) and EthLib@ffee2219 EthLib/Cryptography/Hash/Keccak.lean",
+      "relationship": "Provides the normative specification of Keccak-f[1600] (EthLib.Cryptography.Hash.Keccak.keccakF) against which the 4-way SIMD assembled EVM bytecode is proved equivalent."
+    }
+  ],
+  "research_direction": "IV-H Mainnet Spotlight: verify units/Keccak4y.hex 4-way SIMD equivalence to FIPS 202 Keccak-f[1600] and tight gas in EthLib EVM",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "title": "Keccak4y.hex standalone unit bytecode",
+        "authors": [
+          "nconsigny/evm-pq-verifiers contributors"
+        ],
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/units/Keccak4y.hex",
+        "relationship": "The 4,331-byte code literal in Keccak4y.result matches units/Keccak4y.hex byte-for-byte (raw bytecode SHA-256 8574a9d35e5718353167bde9513a6932b6acce41b31c57990dc6b9f4e107ed6c; hex file SHA-256 bffcd06fb0066e53ee08c63f148658ce49901b9fc275447f023925919684deae).",
+        "priority_evidence": "Checked open, merged, and closed PRs on MuncleUscles/pq-evm-blueprints through #7043 for Keccak4y and 4-way KeccakRoutine proofs; zero prior formal proofs of units/Keccak4y.hex exist."
+      }
+    ],
+    "discovery_basis": "Formal EVM bytecode verification of units/Keccak4y.hex (nconsigny/evm-pq-verifiers@1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff) over EthLib@ffee2219818fbdc0d74e95989ac0fa97f3c796eb using EthLib.Execution.Evm.Logic.{Rules,Stack,Copy,NatCode,LessGas,Region,Symbolic,GasMonoCode}."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/keccak4y-fips202-equiv.json",
+    "reproduce": "pnp preflight PR_NUMBER --wait (Lean 4.36.0, Policy v7, ethlibLint: true, 6 independent kernels: leanchecker 19.98s, leanchecker-paranoid 24.48s, lean4lean 28.35s, nanoda_bin 7.53s, con-leche 20.45s, con-ron 26.16s). Theorem Keccak4y.result over EthLib@ffee2219818fbdc0d74e95989ac0fa97f3c796eb; bundle 199,717 B (source 196,553 B); candidate.ndjson 99,686,789 B; formal_statement 19,556 B (0 self-defs, baseline-only); IntakeProbe 0/1 fallen; statement_hash 3649fb547df2e6b07e8edb42bcf07af888adc5423f00d82465a2386c08b48b6c; bundle_hash 57bf7f0cc039705dabda20d69b7ad10487271ef3f31a7c37308e26e7b9ec9694; axioms propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Formalized the verified 4-way SIMD symbolic EVM executor, 64-bit intra-word masked rotation lemmas, lane-complemented FIPS 202 theta/rho/pi/chi/iota algebraic equivalence, 352-byte memory guard preservation, 12-iteration double-round loop and n-fold wrapper composition, sharp out-of-gas necessity bound, and full Policy v7 / 6-kernel verification for units/Keccak4y.hex."
+  },
+  "limitations": "Assumes fork >= Shapella (the bytecode executes PUSH0 0x5f at offsets 13 and 45), n = (loadWord message.calldata 800 32).toNat >= 1 (the wrapper's post-tested loop decrements n before JUMPI, so n = 0 wraps modulo 2^256), and 4-way 64-bit lane packing in calldata[0..800) (surjective onto all 256-bit words). The unit bytecode wraps %KeccakRoutine with fixed scratchpad offsets [0x200..0x900); proving full MLDSA65Register verification requires composing this 4-way permutation with SHAKE absorption/squeezing and the remaining FIPS 204 stages."
+}
