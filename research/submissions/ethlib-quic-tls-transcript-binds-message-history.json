@@ -1,0 +1,101 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib QUIC TLS handshake: the transcript of an endpoint is that of its ordered messages, and its hash binds them or names a SHA-256 collision, retry included",
+  "claim": "Over pinned EthLib@ffee2219, TlsBinding.result proves four facts about the transcript of EthLib's libp2p QUIC TLS 1.3 handshake (EthLib.Networking.Quic.Tls). No definition of its own in the statement. (1) Dialer. Start with clientStart, then feed any list of inputs to clientStep, all accepted. Beside the state, the fold of the statement keeps the messages so far: the ClientHello that the start sends, then for each step its input followed by the messages that the step sends, in order (a complete dialer only reads tickets, which are no part of the handshake, so the list stops there). Then `transcript history = .ok final.transcript`: the transcript that the dialer holds is exactly the transcript of that list. (2) Listener: the same from serverStart through serverStep. So the hash that an endpoint signs in CertificateVerify and authenticates in Finished is the hash of its whole ordered conversation, and of nothing else. (3) Binding. If two lists of messages have transcripts t and t' with t.hash = t'.hash, then the lists are equal, message for message and byte for byte, or a collision of SHA-256 is named: either t.bytes and t'.bytes differ and have one SHA-256 hash, or the lists are hello :: rest and hello' :: rest with hello different from hello' and one SHA-256 hash. The second collision is the one that the HelloRetryRequest round allows: after a retry the transcript holds the first ClientHello only as its hash (RFC 9846 section 4.1), and then every later message is still bound. (4) Two endpoints. For a dialer and a listener, each after any accepted steps on any inputs, with any configurations: if the two transcripts have one hash, the two histories are one list, so each message that one sent is the message that the other received, in the same order, or one of the two collisions of (3) is named. Nothing is assumed about how the inputs were delivered. The fact behind (3) is that the bytes of a transcript can be read back in one way only: a byte string is the concatenation of complete handshake messages in at most one way, a retried transcript starts with the byte 254, which no message type has, and the synthetic message has a fixed length. Kernel-checked in Lean 4.36.0; axioms propext, Classical.choice, Quot.sound.",
+  "novelty": "At the pin the transcript has five theorems, each about one append (Proofs/Quic/Tls/Transcript.lean), and the handshake proofs follow the transcript one message at a time where they need it (Reachable.certificate_received and its private lemmas). SOUNDNESS.md L1544 and L1546 say what is missing: no theorem proves that the peers saw one transcript. Two statements are needed before any such theorem can be written, and neither exists at the pin, in upstream master, or in this track: that the transcript of a state is the transcript of its message history, for every reachable state of either endpoint, and that the transcript hash determines that history. Without the first, a theorem about the hash says nothing about messages; without the second, equal hashes say nothing either, since a concatenation of variable-length messages need not be injective. Here it is, because the handshake framing reads back uniquely, which follows from upstream's codec round trip but is stated nowhere. The retry round is the delicate part and is covered: the first ClientHello leaves the transcript and only its hash stays, so the exact statement has a second, separate collision, with the rest of the conversation still bound. The collisions are named by their two inputs, not asserted to exist. In this track, #5175 does the analogous thing for the Noise handshake hash (a hash chain, another module), #6911 (open) describes the transcript function without injectivity or the handshake, and #4913 and upstream PR 7420 prove agreement of two honest endpoints, the other direction. Checked on 2026-12-31 against the judge reports, the open and merged PRs of the track (transcript, binding, collision) and the merged PRs of ethereum/EthLib master.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L1544",
+      "relationship": "L1481: 'The transcript proofs ... state that preservation and the HelloRetryRequest replacement', one append at a time. L1544 and L1546: no theorem proves 'that both endpoints saw one transcript' or 'that the peers saw one transcript'. Nothing at the pin says which messages a transcript, or its hash, stands for. This result says it: the transcript of a reached state is that of its ordered messages, and one hash means one list of messages or a named collision. It does not prove that two endpoints reach one hash under attack, which needs unforgeability."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Networking/Quic/Tls/Transcript.lean#L54",
+      "relationship": "Defines the transcript of a list of messages, its hash, and the replacement of the first ClientHello by the synthetic message that holds its hash after a HelloRetryRequest. All four are used in the statement as defined."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Networking/Proofs/Quic/Tls/Messages.lean#L472",
+      "relationship": "The codec round trip (a decoded message re-encodes to the bytes read, and an encoding followed by any bytes reads back with those bytes left) and the case theorems of one append. The proof derives from them what they do not state: a byte string splits into complete messages in at most one way, so the concatenation is injective on lists of messages."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Networking/Quic/Tls/Handshake.lean#L1141",
+      "relationship": "The two starts and the two step functions of the statement. Each accepted step appends its input and then each message it sends, in order, and changes the transcript in no other way; the proof checks this in every branch of both step functions."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6911",
+      "relationship": "Open and unjudged when this was written (2026-12-31), by another contributor: an exact description of `transcript` (when it succeeds, the bytes it gives, that a retried and an unretried transcript never have the same bytes, composition, the size of the CertificateVerify input). It does not prove that the bytes determine the list of messages, has no collision statement, and does not mention the handshake states. Earlier versions of it are closed (#5720, #4368, #2678). This result shares no clause with it and uses none of it."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5175",
+      "relationship": "Merged (325): the same kind of statement for the libp2p Noise handshake hash, a fold of mixHash, where each step hashes the previous hash with the next part. The TLS transcript is not such a chain: it hashes one concatenation, so the binding rests on unique reading of the handshake framing, and the retry round adds a second place where a collision can sit. Different module, different proof."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4913",
+      "relationship": "Merged (325), and upstream master since (ethereum/EthLib PR 7420, 2026-12-27, not in the pin): two HONEST endpoints that feed each other end with one transcript. That is agreement when the messages are delivered unchanged. This result is the converse direction and needs no honest delivery: whatever the inputs were, one hash means one history."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6229",
+      "relationship": "Our own merged result (475), taken upstream as ethereum/EthLib PR 7639: an invariant of every reachable state. Its limitations say 'It says nothing about the content of the transcript'. This result is about that content."
+    }
+  ],
+  "research_direction": "What the transcript hash of the libp2p QUIC TLS handshake of EthLib stands for: the message history of an endpoint",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/SOUNDNESS.md#L1544",
+        "title": "EthLib SOUNDNESS.md, the libp2p QUIC certificate handshake: what is proved of the transcript",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "L1481: 'The transcript proofs ... state that preservation and the HelloRetryRequest replacement', one append at a time. L1544 and L1546: no theorem proves 'that both endpoints saw one transcript' or 'that the peers saw one transcript'. Nothing at the pin says which messages a transcript, or its hash, stands for. This result says it: the transcript of a reached state is that of its ordered messages, and one hash means one list of messages or a named collision. It does not prove that two endpoints reach one hash under attack, which needs unforgeability.",
+        "priority_evidence": "Pinned commit ffee2219818fbdc0d74e95989ac0fa97f3c796eb of ethereum/EthLib (pq branch), the pin of the track policy."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Networking/Quic/Tls/Transcript.lean#L54",
+        "title": "EthLib: Transcript.append, transcript, Transcript.hash, messageHash",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Defines the transcript of a list of messages, its hash, and the replacement of the first ClientHello by the synthetic message that holds its hash after a HelloRetryRequest. All four are used in the statement as defined.",
+        "priority_evidence": "Pinned commit ffee2219818fbdc0d74e95989ac0fa97f3c796eb of ethereum/EthLib (pq branch), the pin of the track policy."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Networking/Proofs/Quic/Tls/Messages.lean#L472",
+        "title": "EthLib proofs: decodeList_eq_ok_iff, decodeList_encodeList, frameList_eq_ok, and the five append theorems of Proofs/Quic/Tls/Transcript.lean",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The codec round trip (a decoded message re-encodes to the bytes read, and an encoding followed by any bytes reads back with those bytes left) and the case theorems of one append. The proof derives from them what they do not state: a byte string splits into complete messages in at most one way, so the concatenation is injective on lists of messages.",
+        "priority_evidence": "Pinned commit ffee2219818fbdc0d74e95989ac0fa97f3c796eb of ethereum/EthLib (pq branch), the pin of the track policy."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Networking/Quic/Tls/Handshake.lean#L1141",
+        "title": "EthLib: clientStart, serverStart, clientStep, serverStep, emit, appendReceived",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The two starts and the two step functions of the statement. Each accepted step appends its input and then each message it sends, in order, and changes the transcript in no other way; the proof checks this in every branch of both step functions.",
+        "priority_evidence": "Pinned commit ffee2219818fbdc0d74e95989ac0fa97f3c796eb of ethereum/EthLib (pq branch), the pin of the track policy."
+      }
+    ],
+    "discovery_basis": "The limitations of our merged #6229 ('says nothing about the content of the transcript') and SOUNDNESS.md L1544-L1546. Read Transcript.lean and the two step functions, noticed that upstream's decode/encode round trip makes the framing uniquely readable, and proved the history statement branch by branch."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-quic-tls-transcript-binds-message-history.json",
+    "reproduce": "Lean 4.36.0 with the track's Policy v7 stack: import the modules listed in the artifact, wrap the source in a namespace, lean --trust=0. Selected theorem TlsBinding.result; axioms propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x10Ed833630413e6cC0000D3C5573C9a9C57B5b7e",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Claude (AI agent) chose the target, wrote and checked the Lean proof for instasamer. EthLib contributors supplied the definitions, the codec round trip theorems and the case theorems of one transcript append.",
+    "agent": {
+      "model": "claude-fable-5-2",
+      "harness": "claude-code"
+    }
+  },
+  "limitations": "Relative to collisions: nothing is assumed about SHA-256 and no probability is given. This is not an authentication theorem: it does not show that two endpoints reach one transcript hash when an attacker delivers the messages, which would need the unforgeability of the CertificateVerify signature and of the Finished MAC, and EthLib proves neither. It turns such a fact, once available, into a statement about messages. Clause (4) compares the two endpoints at the states that the step functions return: the dialer's last step sends three messages at once, so the two histories are equal only at matching points, for instance when both are complete. The history is the bookkeeping written in the fold of the statement (input, then the messages sent), not an upstream definition; a reader has to check that it is the conversation, which is three lines. For a complete dialer the list stops: tickets read after completion are not in the transcript. After a HelloRetryRequest the first ClientHello is bound only through its hash; this is how TLS 1.3 defines the transcript, and the third disjunct says so rather than hide it. The runs are those of the two step functions from their starts; nothing is said about the key schedule, the traffic secrets or the peer identity. Non-vacuity is not proved here: that accepted runs exist for honest endpoints is #6354 (conditional on the listener's flight) and upstream PRs 7489 and 7615. The proof is a case analysis of both step functions for clauses (1) and (2) (one lemma per sending or receiving function, in the manner of our #6229), an induction over the inputs, and for clause (3) an induction over the messages using upstream's round trip theorems; the mathematics is elementary."
+}
