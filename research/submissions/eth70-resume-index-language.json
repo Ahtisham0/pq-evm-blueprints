@@ -1,0 +1,87 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "The unique eth/70 receipt cursor after a cut across requested blocks",
+  "research_direction": "EL eth GetReceipts: resume a cut reply without changing which lists the server rule admits.",
+  "claim": "Fix eth/70 or later, one store, an initial index i, a sequence of requested hashes, and an accepted flagged answer done ++ [part]. Keep the hash suffix obtained by dropping exactly done.length hashes. A proposed index j preserves the list decision for every subsequent response containing at least one list, for either value of the flag, iff j = (if done.isEmpty then i else 0) + part.length. The comparison prepends done and concatenates part with the next first list.",
+  "novelty": "Cancel the completed blocks and the within-block prefix across both flag branches. To recover the only possible index, use the clear completion that exists because the cut is strict. This rules out ambiguity from indices past the end of a list. The caller need not supply a successful continuation. A subsequent message-level application keeps request ID and overflow checks local to the resumed request.",
+  "limitations": "The store and hash suffix are fixed. The next response must have a first list, which may itself be empty. This covers content decisions only. It does not equate the sizes or overflow behavior of two wire messages, verify a receiver implementation or guarantee progress. Message-level applications are separate from the submitted theorem.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2987",
+      "relationship": "Complete-answer length and masking by a missing block, not a cursor law."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4862",
+      "relationship": "One-answer frontier and complete prefixes, not equivalence of all continuations."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6022",
+      "relationship": "Several rounds for one block and receipt count bounds. Here an arbitrary number of whole blocks can precede and follow the cut, and the index is recovered."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6829",
+      "relationship": "Transfers incomplete size checks between contexts; the comparison here concerns list content after advancing a fixed request."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4979",
+      "relationship": "Flag overflow frontier, separate from the list decision transferred here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6673",
+      "relationship": "Compares competing replies under a size bound and an encoded request-ID condition. This theorem fixes the remaining hashes and characterizes every index by the list decisions it preserves."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5652",
+      "relationship": "Concerns receiver continuation and drop conditions. The present theorem recovers an index from server-side list acceptance across a cut."
+    }
+  ],
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Network/Receipts.lean",
+        "title": "GetReceipts server rule",
+        "relationship": "Defines servesReceipts and the first-index, cutoff and flag behavior used here.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Public EthLib revision ffee2219818fbdc0d74e95989ac0fa97f3c796eb, pinned by the track policy."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Network/Receipts.lean",
+        "title": "Server prefix and cut proofs",
+        "relationship": "The single-answer characterizations motivate the proof. They do not determine a cursor for the language of all later nonempty answers.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Public EthLib revision ffee2219818fbdc0d74e95989ac0fa97f3c796eb, pinned by the track policy."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Execution/Proofs/Network/Message.lean",
+        "title": "Message.receiptsResponse_eq_true_iff",
+        "relationship": "Separates message checks from list validity; used in the follow-up, not as a claim about the wire format.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Public EthLib revision ffee2219818fbdc0d74e95989ac0fa97f3c796eb, pinned by the track policy."
+      }
+    ],
+    "discovery_basis": "Compared the pinned implementation and proofs with public PRs. The claim concerns a new formal result in this library, not global priority."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/eth70-resume-index-language.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/eth70-resume-index-language.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x51106dc53F1BDcCAc07aFcC62dc6092dcc096Be0",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "hermes"
+    },
+    "contributions": "Hermes Agent produced the original theorem, proof and applications. Codex reviewed the evidence, checked the proof in the pinned image, tested separate applications and edited the description. The submitted proof source is unchanged."
+  }
+}
