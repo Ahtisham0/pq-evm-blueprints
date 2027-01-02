@@ -1,0 +1,101 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Prove the exact reward numerator and its 64-bit bound for current-epoch attestations",
+  "claim": "From Altair on mainnet or minimal, consider an attestation whose slot is in the current epoch. Suppose getAttestingIndices and getTotalActiveBalance succeed and the current participation array covers the returned indices. For any earned flags the addAttesterFlags fold starting at zero succeeds. Its numerator is exactly the sum of newFlagsNumerator on the original signer entries. If T is the active total and S is the sum of the signers' base rewards, the numerator is at most 54 S, and 54 S is at most (floor(sqrt(T)) + 2) * 64 * 54 < 2^64.",
+  "novelty": "The current vote supplies its own bound. The signers are distinct and active, so their combined base rewards fit under the active total's square root estimate. This proves all the reads and the nested checked fold without a registry length or individual balance bound. For a distinct list with base rewards available and any starting numerator, array coverage and room for the exact newly earned sum on the original entries are necessary and sufficient for success.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4812",
+      "relationship": "Computes one signer’s increase and bound. The result here covers the checked fold and proves that the current vote fits."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6198",
+      "relationship": "Starts with a successful run to study replay. Here the first run succeeds under explicit read and coverage conditions."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6684",
+      "relationship": "Combines successful runs over overlapping signer lists. Here no successful run is assumed."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/7767",
+      "relationship": "Ports the overlapping-list result. The new bound applies before the fold runs."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6436",
+      "relationship": "Uses the square root estimate for issuance. We apply that estimate to the combined rewards of the signers."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1375",
+      "relationship": "Characterizes the active total, which covers the selected signers."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/1591",
+      "relationship": "Bounds epoch balance growth and individual rewards. We derive the success and exact value of the proposer numerator within one attestation."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/AttestationAccepted.lean",
+      "relationship": "An existing uniform bound pays one ceiling per attester. Here the sum of the actual base rewards suffices."
+    }
+  ],
+  "research_direction": "Consensus accounting for proposer rewards from attestation flags",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/BlockRewards.lean",
+        "title": "Block accounting",
+        "relationship": "Supplies newFlagsNumerator and the forward fold theorem.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib ffee2219."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Transition/Totality/Supply.lean",
+        "title": "Pooled bound",
+        "relationship": "Uses div_mul_div_sqrt_le on the actual active total.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib ffee2219."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Accessors.lean",
+        "title": "Attester reads",
+        "relationship": "Provides strict ordering and activity at the slot epoch.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib ffee2219."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/EpochAccounting.lean",
+        "title": "One flag step",
+        "relationship": "Uses addFlagReward_eq_ok_iff to establish the exact value and success of one checked flag step.",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "priority_evidence": "Pinned EthLib ffee2219."
+      }
+    ],
+    "discovery_basis": "Compared EthLib and Blueprints results on signer lists, flag folds, overlap and replay, active stake, epoch budgets and reward numerators. Reuses the existing square root estimate and the exact accounting of a successful fold."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-current-attestation-rewards.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-current-attestation-rewards.json --lean in the pinned Blueprints environment. Inspect EthLib.Consensus.foldlM_addAttesterFlags_of_current and its helper proofs in the artifact."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "Codex developed the reward sum, exact fold criterion and application to current votes for evgk."
+  },
+  "limitations": "Covers the flag calculation. Does not establish attestation validity, proposer balance headroom, builder payments or success of the full transition. A previous-epoch signer may have exited. The exact general criterion assumes distinct indices and all base reads, even where a flag need not be set."
+}
