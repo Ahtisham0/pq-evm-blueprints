@@ -1,0 +1,66 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "P521Field unit bytecode: selector 3 returns the product modulo 2^521 - 1 in carried limbs, for exactly 1,758 gas",
+  "claim": "P521Mul.multiply, over EthLib.Execution.Evm at the pinned EthLib ffee2219, with no definition of its own in the statement. The code is the whole of units/P521Field.hex of nconsigny/evm-pq-verifiers@1329b29 (7,776 bytes), given in the statement as NatCode.ofNat of one number written as five literal chunks joined by Nat.shiftLeft and Nat.lor. Take any fork from Shapella on, any message, state, substate and return data, and a frame At this code at program counter 0 with empty stack and memory and at least 1,758 gas. Let the first call data word be 3 (Multiply) and let the ten words at 3264 + 32 i and 3424 + 32 i (i < 5) be a i and b i, each below 2^120; these are the limbs of OPA and OPB, and carried limbs (below 2^105, limb 1 below 2^105 + 2^51, limb 4 below 2^101) are a special case. Then runFrame ends with no error, not running, with exactly gas - 1,758 left, the state and substate unchanged and 6,816 bytes of output. The output words r i at 6656 + 32 i (the RES element) are carried: r i < 2^105 for i other than 1, r 1 < 2^105 + 2^51 and r 4 < 2^101. And (sum of r i 2^(105 i)) mod (2^521 - 1) equals (sum of a i 2^(105 i)) (sum of b i 2^(105 i)) mod (2^521 - 1). The run goes through the dispatcher (two CALLDATACOPY, the selector tests, JUMPI to Multiply), the 170 opcodes of Multiply (25 MUL, the carry chain, five MSTORE), the jump back and RETURN of all of memory. Axioms: propext, Classical.choice, Quot.sound.",
+  "novelty": "No PR or credited record gives the arithmetic of a P-521 field routine of the spotlight units. #7022 (Jackten, open) treats IsZero of the same unit, and assumes the code bytes on two ranges and three valid jump destinations as hypotheses. Here the statement contains all 7,776 bytes, and the jump destinations are derived from them by the kernel walk of EthLib's NatCode logic (decide +kernel), so nothing about the code is assumed. The proof runs EthLib's evm_stepK program logic over every opcode of the path, names the 19 words that the carry chain computes, shows that no word wraps (every column stays below 2^247 for limbs below 2^120), and closes the congruence with one linear_combination over the integers, using 2^525 = 16 (mod 2^521 - 1). The precondition is wider than the routine's documented contract (carried limbs): any limbs below 2^120 give carried output, so operands with unreduced limbs are covered too. The gas is exact: 1,189 for the dispatcher, 563 for Multiply and 6 for the return; the 563 counts Multiply's entry JUMPDEST (1 gas), which the 562 of P521Field.eas leaves out. The 293 bytes of Multiply (unit offset 0x1d3b to the end) occur verbatim, once each, in src/p521/geas/P521.hex (offset 13,477) and src/p521/geas/P521H.hex (offset 12,424) at the same commit, so the routine proved here is byte for byte the verifiers' own Multiply; that byte match was checked outside Lean.",
+  "limitations": "Covers selector 3 only; Double, AddMixed, AddFull and IsZero are not treated. The P-521 verifier contracts contain the same Multiply bytes (a match checked outside Lean), but their calls into Multiply are not composed in Lean. The theorem is about one frame with EthLib's single gas counter (Evm fork Nat), from code that the frame already runs; it says nothing about deployment, the address, the CALL that starts the frame, or other gas meters of later forks. It describes only the five result words of the output; the rest of the 6,816 bytes (the copied call data) is not described. Limbs of 2^120 or more are outside the statement. The result limbs are carried but not reduced: their value is below 2^522 and congruent to the product, not necessarily its least residue.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/223f785431/AGENTS.md",
+      "relationship": "Mainnet spotlight bullet (PR 6914): P521/P521H and units/*.hex of evm-pq-verifiers@1329b29, functional equivalence, memory/stack safety and gas over EthLib.Execution.Evm. This record is one such theorem."
+    },
+    {
+      "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/p521/geas/lib/P521Field.eas#L20-L29",
+      "relationship": "The routine's own contract: five limbs of 105 bits, 2^525 = 16 mod p, carried limbs out, 562 gas. The theorem proves it for the assembled bytes, with a wider input bound."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/7022",
+      "relationship": "Open (Jackten): IsZero of the same unit through the default selector, with code bytes and jump destinations as hypotheses. Related, not used; a different routine."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/7007",
+      "relationship": "Open (pyggie): P521HEqual unit, another unit and another routine. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6937",
+      "relationship": "Open (JspIIV): the P-521 scalar recoding bytecode, another P-521 unit and another routine. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/7006",
+      "relationship": "Open (A4bailout): the P521H equality unit, another P-521 unit and another routine. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6943",
+      "relationship": "Open: the P521 verifier refuses calls of the wrong size. Another contract; not used."
+    }
+  ],
+  "research_direction": "Mainnet spotlight: EVM bytecode refinement of the evm-pq-verifiers P-521 field unit in EthLib.Execution.Evm",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/units/P521Field.hex",
+        "title": "evm-pq-verifiers, units/P521Field.hex and src/p521/geas/lib/P521Field.eas",
+        "authors": [
+          "nconsigny/evm-pq-verifiers contributors"
+        ],
+        "relationship": "The 7,776 bytes the theorem runs, and the routine and its limb contract that it proves.",
+        "priority_evidence": "PR search on 2026-12-31 over all states for P521, P-521, P521Field, Multiply, 2^521, mulmod and evm-pq-verifiers: only 7022 (IsZero), 7007, 7006, 6943 and 6937 touch the P-521 units, none Multiply or a modular equivalence."
+      }
+    ],
+    "discovery_basis": "The spotlight lists units/*.hex; Multiply is the one straight-line field routine of the P521Field unit, and its limb contract in P521Field.eas states an exact arithmetic claim that EthLib's bytecode logic can check opcode by opcode."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/p521field-multiply.json",
+    "reproduce": "Run pnp check research/submissions/p521field-multiply.json --lean (Policy v7, EthLib@ffee2219). The axioms of P521Mul.multiply are propext, Classical.choice and Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x215BF2d21A85010E3C2Fa20ca50E45dF476993CC",
+    "contributions": "The statement, the stepping proof through the dispatcher and Multiply, the no-wrap bounds and the congruence, and the submission, written with Claude (Anthropic). The program logic (evm_stepK, Known, NatCode) is EthLib's; the bytecode is nconsigny/evm-pq-verifiers'.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  }
+}
