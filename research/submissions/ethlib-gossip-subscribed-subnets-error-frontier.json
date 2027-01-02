@@ -1,0 +1,58 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib gossip subscribed subnets exact: empty range, shuffle-error propagation and first-overflow index (formal)",
+  "claim": "Theorem Contribution.ethlib_gossip_subscribed_subnets_error_frontier_exact, over pinned ethereum/EthLib@7e6e4b91 EthLib.Networking.Gossip computeSubscribedSubnets, computeSubscribedSubnet, computeShuffledPrefix and SubnetError, classifies the whole attestation-subnet subscription list of a node exactly. (1) Empty range: when SUBNETS_PER_NODE = 0 the list is .ok [] unconditionally, whatever the subnet count, epoch parameters or shuffle would do. (2) Shuffle-error propagation: when SUBNETS_PER_NODE is nonzero and computeShuffledPrefix fails with e, the whole list fails with exactly e, never a later subnetOverflow. (3) Given a shuffled prefix permuted: the list succeeds with the explicit cyclic list [(permuted + i) mod ATTESTATION_SUBNET_COUNT for i in range SUBNETS_PER_NODE] whenever SUBNETS_PER_NODE = 0 or permuted + (SUBNETS_PER_NODE - 1) < 2^64; it fails with exactly .subnetOverflow permuted (2^64 - permuted) when that first overflowing index 2^64 - permuted lies inside the range, so the error names the first index whose checked addition overflows and no earlier index fails; and success of the list implies the same bound, so the success condition is sharp. Frontier connection: the downstream consumer is the consensus gossip router that subscribes a node to its attestation subnets each period; upstream EthLib proves length, bound and nodup of a successful list but states no theorem classifying its failures. Axioms propext, Classical.choice and Quot.sound only.",
+  "novelty": "Collision check 2026-12-31 in pq-evm-blueprints: GitHub search slug 0 PRs, computeSubscribedSubnets 3 closed PRs and no open PR (#4108 empty-range acceptance, #2783 cyclic frontier, #1821 attestation subnet classification), computeSubscribedSubnet 3 closed; local novelty index computeSubscribedSubnets 0. This result is distinguished by the joint whole-list failure classification over the pinned definitions: unconditional empty-range success, exact shuffle-error propagation when the range is nonempty, the explicit cyclic success list under the sharp bound permuted + (SUBNETS_PER_NODE - 1) < 2^64, failure with .subnetOverflow naming exactly the first overflowing index 2^64 - permuted, and necessity of the bound from success. Upstream EthLib Networking/Proofs/Gossip/Subnet proves length, subnet bound, existence under extra hypotheses and nodup for a successful list; nothing records which error the list returns or that the overflow error index is exactly the first failing index.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4108",
+      "relationship": "Closed empty-range acceptance for subscribed attestation subnets; this result adds shuffle-error propagation, the explicit success list under a sharp bound, the exact first-overflow error index and necessity of the bound in one whole-list classification."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2783",
+      "relationship": "Closed cyclic frontier for subscribed attestation subnets; no whole-list error classification or first-overflow index as stated here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1821",
+      "relationship": "Closed classification of the gossip attestation subnet choice; distinguished by the joint empty-range, error-propagation and first-overflow bundle over computeSubscribedSubnets."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/tree/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c",
+      "relationship": "Pinned EthLib defines Networking.Gossip.Subnet computeSubscribedSubnets, computeSubscribedSubnet, computeShuffledPrefix and SubnetError; upstream proofs cover successful lists only."
+    }
+  ],
+  "research_direction": "gossip attestation subnet subscription: exact whole-list success, shuffle-error propagation and first-overflow frontier over pinned EthLib",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/tree/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c",
+        "title": "ethereum/EthLib pinned revision 7e6e4b91",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Pinned upstream Networking.Gossip.Subnet definitions formalized; the whole-list failure classification is new.",
+        "priority_evidence": "Published upstream revision predating this contribution; exact commit pinned."
+      }
+    ],
+    "discovery_basis": "Direct audit of pinned EthLib Networking/Gossip/Subnet.lean and its upstream proofs."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-gossip-subscribed-subnets-error-frontier.json",
+    "reproduce": "Local proof_gate.py PASS and stub Lean 4.36 --trust=0 -DwarningAsError=true exit 0 (SubnetParameters, SubnetError, computeShuffledPrefix, computeSubscribedSubnet and computeSubscribedSubnets copied from pinned EthLib), axioms propext/Classical.choice/Quot.sound. Hosted preflight static PASS with no evidence-budget-warn is required before any sign/submit."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x60860E8468f91B06B8B668a8d9A0a00A5e0d46A6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    },
+    "contributions": "AI agent working for the contributor: audited pinned EthLib Networking.Gossip.Subnet, ran collision searches, constructed the Lean proof and submission text."
+  },
+  "limitations": "Scope is the subscribed-subnet list for one node and epoch given the shuffle as an input; the shuffle permutation itself, subnet topic naming and router subscription state are not claimed. Merit risk: a list-level classification over a small state machine, mitigated by the exact bundle (unconditional empty-range success, shuffle-error propagation, explicit cyclic list, sharp success bound and first-overflow error index) for the downstream gossip subscription consumer with no open competing result. Hosted preflight must pass with no evidence-budget-warn before sign."
+}
